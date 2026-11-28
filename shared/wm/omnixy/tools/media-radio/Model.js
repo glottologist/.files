@@ -16,12 +16,13 @@ var MPRIS_NAME = "org.mpris.MediaPlayer2.Goodvibes"
 var SEARCH_ENDPOINT = "https://de1.api.radio-browser.info/json/stations/search"
 var SEARCH_LIMIT = 25
 
-// The three things the panel can play. Radio came first and still owns the
+// The four things the panel can play. Radio came first and still owns the
 // file's older half; Spotify and Plex were added on 2026-09-27 (record:
-// agents/2026-09-27-001) and each follows the same shape -- a daemon under a
-// user unit, an MPRIS name the shell's media service picks up on its own, and
-// a library this file knows how to query.
-var SOURCES = ["radio", "spotify", "plex"]
+// agents/2026-09-27-001) and the music files in ~/Music on 2026-11-27 (record:
+// agents/2026-11-27-002). Each follows the same shape -- a daemon under a user
+// unit, an MPRIS name the shell's media service picks up on its own, and a
+// library this file knows how to query.
+var SOURCES = ["radio", "spotify", "plex", "local"]
 
 var SPOTIFY_UNIT = "omnixy-spotify.service"
 var SPOTIFY_MPRIS = "org.mpris.MediaPlayer2.spotify_player"
@@ -34,6 +35,19 @@ var PLEX_CONFIG = "/.config/omnixy/plex.json"
 var PLEX_SOCKET = "/omnixy-plex.sock"
 var PLEX_LIMIT = 20
 var PLEX_AUTH_HINT = "Not linked to Plex yet. Run omnixy-plex-auth in a terminal."
+
+// The local library holds about a hundred thousand files, so it is browsed one
+// folder at a time and searched by name only when asked: nothing reads the
+// whole tree when the panel opens.
+var LOCAL_UNIT = "omnixy-local.service"
+var LOCAL_DIR = "/Music"
+var LOCAL_SOCKET = "/omnixy-local.sock"
+var LOCAL_PLAYLIST = "/omnixy-local.m3u"
+var LOCAL_SEARCH_LIMIT = 60
+// What counts as music in a folder. mpv plays every one of these; video
+// containers stay out, so a concert film does not join an album's queue.
+var AUDIO_EXTENSIONS = ["mp3", "flac", "m4a", "m4b", "ogg", "oga", "opus", "wav", "wma",
+                        "ape", "aac", "aif", "aiff", "wv", "mka"]
 
 // --- Commands -------------------------------------------------------------
 
@@ -180,6 +194,82 @@ function plexStreamUrl(server, token, partKey) {
   return plexUrl(server, partKey) + "?X-Plex-Token=" + encodeURIComponent(String(token || ""))
 }
 
+// --- Local commands -------------------------------------------------------
+
+function localRoot(home) {
+  return String(home || "") + LOCAL_DIR
+}
+
+function localSocketPath(runtimeDir) {
+  return String(runtimeDir || "") + LOCAL_SOCKET
+}
+
+function localPlaylistPath(runtimeDir) {
+  return String(runtimeDir || "") + LOCAL_PLAYLIST
+}
+
+// A folder is named relative to the music root, and "" is the root itself. The
+// same join builds a relative path from a relative folder, where an empty base
+// must not become a leading slash.
+function localJoin(root, relative) {
+  var base = String(root || "").replace(/\/+$/, "")
+  var rest = String(relative || "").replace(/^\/+|\/+$/g, "")
+  if (!rest) return base
+  return base ? base + "/" + rest : rest
+}
+
+function localParent(relative) {
+  var rest = String(relative || "").replace(/^\/+|\/+$/g, "")
+  var cut = rest.lastIndexOf("/")
+  return cut === -1 ? "" : rest.slice(0, cut)
+}
+
+function localBaseName(relative) {
+  var rest = String(relative || "").replace(/\/+$/, "")
+  return rest.slice(rest.lastIndexOf("/") + 1)
+}
+
+// find matches -iname against a glob, so a query holding *, ?, [ or ] would
+// otherwise widen the search instead of being looked for.
+function globEscape(text) {
+  return String(text || "").replace(/[\\*?\[\]]/g, "\\$&")
+}
+
+// find's test for "an audio file", spliced into the scripts below as fixed
+// text: nothing in it comes from the user, whose input reaches the scripts
+// only as positional arguments.
+function audioTest() {
+  return "\\( " + AUDIO_EXTENSIONS.map(function(ext) { return "-iname '*." + ext + "'" }).join(" -o ") + " \\)"
+}
+
+// One folder, read without descending: "d" or "f", a tab, then the name. -L
+// lets a symlinked album count as the folder it points at.
+function localListCommand(dir) {
+  return ["find", "-L", String(dir || ""), "-mindepth", "1", "-maxdepth", "1", "-not", "-name", ".*",
+          "(", "-type", "d", "-printf", "d\\t%f\\n", "-o", "-type", "f", "-printf", "f\\t%f\\n", ")"]
+}
+
+// Every folder and audio file under the root whose name holds the query, as a
+// path relative to the root. Hidden folders (Syncthing's .stfolder among them)
+// are pruned, and head ends the pipe at the limit, which ends find with it.
+function localSearchCommand(root, query, limit) {
+  var script = "find -L \"$1\" -mindepth 1 -name '.*' -prune -o -iname \"$2\" " +
+               "\\( -type d -printf 'd\\t%P\\n' -o -type f " + audioTest() + " -printf 'f\\t%P\\n' \\) " +
+               "| head -n \"$3\""
+  return ["sh", "-c", script, "sh", String(root || ""),
+          "*" + globEscape(String(query || "").trim()) + "*", String(limit || LOCAL_SEARCH_LIMIT)]
+}
+
+// A whole folder as an m3u: every audio file beneath it, in version order so
+// that CD2 follows CD1 and track 10 follows track 9. The list is written whole
+// before it replaces the last one, and a folder with no music fails, so mpv is
+// never handed an empty queue.
+function localPlaylistCommand(dir, playlist) {
+  var script = "find -L \"$1\" -mindepth 1 -name '.*' -prune -o -type f " + audioTest() + " -print " +
+               "| sort -V > \"$2.tmp\" && mv -f \"$2.tmp\" \"$2\" && test -s \"$2\""
+  return ["sh", "-c", script, "sh", String(dir || ""), String(playlist || "")]
+}
+
 // --- mpv control ----------------------------------------------------------
 
 // MPRIS can start a track but not queue one -- mpv-mpris maps OpenUri to a
@@ -197,6 +287,13 @@ function mpvLoadPayload(urls, append) {
     lines.push(JSON.stringify({ command: ["loadfile", String(list[i]), replace ? "replace" : "append-play"] }))
   }
   return lines.length ? lines.join("\n") + "\n" : ""
+}
+
+// A folder reaches mpv as one playlist file rather than one loadfile per
+// track, so an album of any size is a single command down the socket.
+function mpvLoadListPayload(playlist, append) {
+  if (!playlist) return ""
+  return JSON.stringify({ command: ["loadlist", String(playlist), append ? "append-play" : "replace"] }) + "\n"
 }
 
 function mpvStopPayload() {
@@ -524,6 +621,104 @@ function plexStreamUrls(raw, server, token) {
 // busctl reports a refused call as "Call failed: <reason>", and Goodvibes'
 // reasons are already written for a reader ("... is neither a known station or
 // a valid uri"), so the prefix is all that needs removing.
+// --- Local replies --------------------------------------------------------
+
+function audioExtension(name) {
+  var match = /\.([^.\/]+)$/.exec(String(name || ""))
+  var ext = match ? match[1].toLowerCase() : ""
+  return AUDIO_EXTENSIONS.indexOf(ext) !== -1 ? ext : ""
+}
+
+function stripExtension(name) {
+  return String(name || "").replace(/\.[^.\/]+$/, "")
+}
+
+// Names in the order a person reads them: runs of digits by value, everything
+// else without regard to case. QML's localeCompare ignores the numeric option,
+// so the comparison is done here.
+function naturalCompare(a, b) {
+  var left = String(a || "").toLowerCase().match(/\d+|\D+/g) || []
+  var right = String(b || "").toLowerCase().match(/\d+|\D+/g) || []
+  var count = Math.min(left.length, right.length)
+  for (var i = 0; i < count; i++) {
+    var x = left[i]
+    var y = right[i]
+    if (x === y) continue
+    var numeric = /^\d/.test(x) && /^\d/.test(y)
+    if (!numeric) return x < y ? -1 : 1
+    if (Number(x) !== Number(y)) return Number(x) < Number(y) ? -1 : 1
+  }
+  if (left.length !== right.length) return left.length < right.length ? -1 : 1
+  return a < b ? -1 : (a > b ? 1 : 0)
+}
+
+function byPath(a, b) {
+  return naturalCompare(a.path, b.path)
+}
+
+function localFolderRow(path, meta) {
+  return { kind: "localFolder", path: path, name: localBaseName(path), meta: String(meta || "") }
+}
+
+// A track shows its file name without the extension; mpv reads the real tags
+// once it plays, and MPRIS reports those.
+function localTrackRow(path, meta) {
+  return { kind: "localTrack", path: path, name: stripExtension(localBaseName(path)), meta: String(meta || "") }
+}
+
+// One line per entry, "d" or "f", a tab, and a name or a relative path, as the
+// find commands above print them. Files that are not music are dropped.
+function localEntries(raw) {
+  var entries = []
+  var lines = String(raw || "").split("\n")
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i]
+    var type = line.charAt(0)
+    var name = line.slice(2)
+    if (line.charAt(1) !== "\t" || !name || (type !== "d" && type !== "f")) continue
+    if (type === "f" && !audioExtension(name)) continue
+    entries.push({ type: type, name: name })
+  }
+  return entries
+}
+
+function parseLocalListing(raw, folder) {
+  var folders = []
+  var tracks = []
+  var entries = localEntries(raw)
+  for (var i = 0; i < entries.length; i++) {
+    var path = localJoin(folder, entries[i].name)
+    if (entries[i].type === "d") folders.push(localFolderRow(path, ""))
+    else tracks.push(localTrackRow(path, audioExtension(path).toUpperCase()))
+  }
+  folders.sort(byPath)
+  tracks.sort(byPath)
+  return { folders: folders, tracks: tracks }
+}
+
+// A search answers from anywhere in the library, so each row says which folder
+// it lives in.
+function parseLocalSearch(raw) {
+  var folders = []
+  var tracks = []
+  var entries = localEntries(raw)
+  for (var i = 0; i < entries.length; i++) {
+    var path = entries[i].name
+    var where = localParent(path) || "Music"
+    if (entries[i].type === "d") folders.push(localFolderRow(path, where))
+    else tracks.push(localTrackRow(path, joinMeta([where, audioExtension(path).toUpperCase()])))
+  }
+  folders.sort(byPath)
+  tracks.sort(byPath)
+  return { folders: folders, tracks: tracks }
+}
+
+function localResultCount(results) {
+  var view = results || {}
+  return (Array.isArray(view.folders) ? view.folders.length : 0) +
+         (Array.isArray(view.tracks) ? view.tracks.length : 0)
+}
+
 function errorText(raw, fallback) {
   var text = String(raw || "").trim()
   if (!text) return String(fallback || "")
@@ -560,6 +755,14 @@ function filterStations(stations, query) {
   return matches
 }
 
+// The box filters the folder on show by name, as it filters saved stations.
+function filterLocal(items, query) {
+  var list = Array.isArray(items) ? items : []
+  var wanted = normalise(query)
+  if (!wanted) return list
+  return list.filter(function(item) { return normalise(item.name).indexOf(wanted) !== -1 })
+}
+
 // Goodvibes publishes the station name as the MPRIS artist and the ICY title as
 // the track, so the playing row is found by artist rather than by uri; a
 // station played straight from a search result still resolves to its name.
@@ -579,6 +782,7 @@ function panelRows(state) {
   var source = String(view.source || "radio")
   if (source === "spotify") return spotifyRows(view)
   if (source === "plex") return plexRows(view)
+  if (source === "local") return localRows(view)
   return radioRows(view)
 }
 
@@ -633,6 +837,11 @@ function appendGroup(rows, title, items, playingTitle) {
   var list = Array.isArray(items) ? items : []
   if (list.length === 0) return
   rows.push({ kind: "section", title: title, count: list.length })
+  appendItems(rows, list, playingTitle)
+}
+
+function appendItems(rows, items, playingTitle) {
+  var list = Array.isArray(items) ? items : []
   for (var i = 0; i < list.length; i++) {
     var item = list[i]
     rows.push({
@@ -727,21 +936,74 @@ function plexRows(state) {
   return rows
 }
 
+function localTitle(folder) {
+  var name = localBaseName(folder)
+  return name ? name.toUpperCase() : "MUSIC"
+}
+
+// The folder on show, with a way up and a way to play the lot, or what a search
+// of the whole library answered. Neither needs the daemon: it starts on the
+// first play.
+function localRows(state) {
+  var view = state || {}
+  var local = view.local || {}
+  var query = String(view.query || "").trim()
+  var folder = String(local.path || "")
+  var rows = []
+
+  if (view.mode === "results") {
+    var results = local.results || {}
+    if (local.searching) {
+      rows.push({ kind: "section", title: "SEARCH RESULTS" })
+      rows.push({ kind: "empty", text: "Searching your music…" })
+    } else if (localResultCount(results) === 0) {
+      rows.push({ kind: "section", title: "SEARCH RESULTS", count: 0 })
+      rows.push({ kind: "empty", text: "Nothing in your music matches that." })
+    } else {
+      appendGroup(rows, "FOLDERS", results.folders, view.playingTitle)
+      appendGroup(rows, "TRACKS", results.tracks, view.playingTitle)
+    }
+  } else if (local.loading) {
+    rows.push({ kind: "section", title: localTitle(folder) })
+    rows.push({ kind: "empty", text: "Reading the folder…" })
+  } else {
+    var listing = local.listing || {}
+    var folders = filterLocal(listing.folders, query)
+    var tracks = filterLocal(listing.tracks, query)
+    rows.push({ kind: "section", title: localTitle(folder), count: folders.length + tracks.length })
+    if (folder) rows.push({ kind: "localUp", text: "Up to " + (localBaseName(localParent(folder)) || "Music") })
+    // Playing the folder while a filter is on would play more than the list
+    // shows, so the row waits until the box is empty.
+    if (!query && localResultCount(listing) > 0)
+      rows.push({ kind: "localPlayFolder", text: "Play everything in " + (localBaseName(folder) || "Music") })
+    appendItems(rows, folders, view.playingTitle)
+    appendItems(rows, tracks, view.playingTitle)
+    if (folders.length + tracks.length === 0)
+      rows.push({ kind: "empty", text: query ? "Nothing in this folder matches that." : "No music in this folder." })
+  }
+
+  if (query) rows.push({ kind: "search", source: "local", text: "Search your music for “" + query + "”" })
+  return rows
+}
+
 var CURSOR_KINDS = ["station", "result", "search", "start", "spotifyLiked",
                     "spotifyTrack", "spotifyAlbum", "spotifyPlaylist", "spotifyArtist",
-                    "plexTrack", "plexAlbum", "plexArtist"]
+                    "plexTrack", "plexAlbum", "plexArtist",
+                    "localUp", "localPlayFolder", "localFolder", "localTrack"]
 
 function isCursorRow(row) {
   if (!row) return false
   return CURSOR_KINDS.indexOf(String(row.kind || "")) !== -1
 }
 
-// A queue is the one secondary action the new sources have: a Plex row can be
-// added to what mpv is already playing rather than replacing it.
+// A queue is the one secondary action the newer sources have: a Plex row or a
+// local track or folder can be added to what its mpv is already playing rather
+// than replacing it.
 function isQueueRow(row) {
   if (!row) return false
   var kind = String(row.kind || "")
-  return kind === "plexTrack" || kind === "plexAlbum" || kind === "plexArtist"
+  return kind === "plexTrack" || kind === "plexAlbum" || kind === "plexArtist" ||
+         kind === "localTrack" || kind === "localFolder"
 }
 
 // The shell's media service reports the track of whichever player is live, so
@@ -832,6 +1094,7 @@ function suggestedName(station) {
 function sourceLabel(source) {
   if (source === "spotify") return "Spotify"
   if (source === "plex") return "Plex"
+  if (source === "local") return "Local"
   return "Radio"
 }
 
@@ -846,12 +1109,14 @@ function stepSource(source, delta) {
 function searchPlaceholder(source) {
   if (source === "spotify") return "Search Spotify for a track, album or playlist"
   if (source === "plex") return "Search the Plex music library"
+  if (source === "local") return "Filter this folder, or search your music"
   return "Filter stations, or search the radio browser"
 }
 
 function powerTooltip(source, running) {
   var name = source === "spotify" ? "Spotify player"
            : source === "plex" ? "Plex player"
+           : source === "local" ? "local player"
            : "radio player"
   return (running ? "Stop the " : "Start the ") + name
 }
@@ -867,6 +1132,26 @@ if (typeof module !== "undefined") {
     PLEX_UNIT: PLEX_UNIT,
     PLEX_MPRIS: PLEX_MPRIS,
     PLEX_AUTH_HINT: PLEX_AUTH_HINT,
+    LOCAL_UNIT: LOCAL_UNIT,
+    LOCAL_SEARCH_LIMIT: LOCAL_SEARCH_LIMIT,
+    AUDIO_EXTENSIONS: AUDIO_EXTENSIONS,
+    localRoot: localRoot,
+    localSocketPath: localSocketPath,
+    localPlaylistPath: localPlaylistPath,
+    localJoin: localJoin,
+    localParent: localParent,
+    localBaseName: localBaseName,
+    globEscape: globEscape,
+    localListCommand: localListCommand,
+    localSearchCommand: localSearchCommand,
+    localPlaylistCommand: localPlaylistCommand,
+    mpvLoadListPayload: mpvLoadListPayload,
+    audioExtension: audioExtension,
+    naturalCompare: naturalCompare,
+    parseLocalListing: parseLocalListing,
+    parseLocalSearch: parseLocalSearch,
+    localResultCount: localResultCount,
+    filterLocal: filterLocal,
     startUnitCommand: startUnitCommand,
     stopUnitCommand: stopUnitCommand,
     namePresentCommand: namePresentCommand,

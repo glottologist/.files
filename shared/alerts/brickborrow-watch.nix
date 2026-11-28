@@ -32,7 +32,5 @@
       OnUnitActiveSec = "5m";
       Persistent = true;
     };
-
-    Install.WantedBy = ["timers.target"];
   };
 }

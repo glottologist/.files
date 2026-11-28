@@ -9,16 +9,17 @@ import "Model.js" as Model
 
 // One widget for everything "what is playing" means here. The transport at the
 // top drives whichever MPRIS player the shell has settled on, and the list
-// below it belongs to whichever of the three sources is selected: the
+// below it belongs to whichever of the four sources is selected: the
 // internet-radio library Goodvibes keeps, the Spotify catalogue through a
-// headless spotify-player daemon, or the music library on the Plex server,
-// played by an mpv daemon (record: agents/2026-09-27-001).
+// headless spotify-player daemon, the music library on the Plex server, played
+// by an mpv daemon (record: agents/2026-09-27-001), or the music files under
+// ~/Music, played by a second mpv daemon (record: agents/2026-11-27-002).
 //
 // Nothing here duplicates the shell's own media service. The hero and the
 // transport buttons call into omnixy.media, which already knows how to pick
 // the right player out of several and how to show an OSD for the action --
-// and because all three daemons publish MPRIS, that service needed no change
-// at all to gain two more sources.
+// and because every daemon publishes MPRIS, that service needed no change at
+// all to gain three more sources.
 Panel {
   id: root
   moduleName: "omnixy.media-radio"
@@ -45,6 +46,9 @@ Panel {
   readonly property string towerIcon: "󰐻"
   readonly property string spotifyIcon: "󰕆"
   readonly property string plexIcon: "󰮛"
+  readonly property string localIcon: "󱍙"
+  readonly property string folderIcon: "󰉋"
+  readonly property string upIcon: "󰁝"
   readonly property string albumIcon: "󰀥"
   readonly property string artistIcon: "󰠃"
   readonly property string playlistIcon: "󰲹"
@@ -73,10 +77,13 @@ Panel {
   // albums -- and "results" what a search last answered.
   property string mode: "library"
 
-  readonly property var currentService: source === "spotify" ? spotify : (source === "plex" ? plex : radio)
-  readonly property bool sourceRunning: source === "spotify" ? spotify.running : (source === "plex" ? plex.running : radio.running)
-  readonly property bool sourceBusy: source === "spotify" ? spotify.busy : (source === "plex" ? plex.busy : radio.busy)
-  readonly property string sourceError: source === "spotify" ? spotify.error : (source === "plex" ? plex.error : radio.lastError)
+  readonly property var currentService: source === "spotify" ? spotify
+                                      : source === "plex" ? plex
+                                      : source === "local" ? local
+                                      : radio
+  readonly property bool sourceRunning: currentService.running
+  readonly property bool sourceBusy: currentService.busy
+  readonly property string sourceError: source === "radio" ? radio.lastError : currentService.error
 
   readonly property var rows: Model.panelRows({
     source: root.source,
@@ -103,6 +110,13 @@ Panel {
       loading: plex.loading,
       recent: plex.recent,
       results: plex.results
+    },
+    local: {
+      path: local.path,
+      loading: local.loading,
+      searching: local.searching,
+      listing: local.listing,
+      results: local.results
     }
   })
 
@@ -195,15 +209,33 @@ Panel {
     else if (kind === "spotifyPlaylist") spotify.playContext("playlist", row.item.id)
     else if (kind === "spotifyArtist") spotify.playContext("artist", row.item.id)
     else if (kind === "plexTrack" || kind === "plexAlbum" || kind === "plexArtist") plex.play(row.item, false)
+    else if (kind === "localUp") browseLocal(Model.localParent(local.path))
+    else if (kind === "localPlayFolder") local.playFolder(local.path, false)
+    else if (kind === "localFolder") browseLocal(row.item.path)
+    else if (kind === "localTrack") local.play(row.item, false)
+  }
+
+  // Opening a folder leaves any search behind: the text typed for it would
+  // otherwise go on filtering the new folder, most likely down to nothing.
+  function browseLocal(folder) {
+    if (mode === "results" || query !== "") {
+      query = ""
+      mode = "library"
+      local.clearResults()
+    }
+    local.open(folder)
+    cursorRow = -1
+    if (panelFlick) panelFlick.contentY = 0
   }
 
   // The row's one secondary action, which the trailing button and the delete
   // key share: a saved station is forgotten, a search result is saved, and a
-  // Plex row joins the queue instead of replacing it.
+  // Plex or local row joins the queue instead of replacing it.
   function secondaryForRow(row) {
     if (!row) return
     if (row.kind === "station") radio.removeStation(row.station.name)
     else if (row.kind === "result" && !row.known) radio.addStation(row.station.uri, Model.suggestedName(row.station))
+    else if (row.kind === "localTrack" || row.kind === "localFolder") local.queue(row.item)
     else if (Model.isQueueRow(row)) plex.queue(row.item)
   }
 
@@ -267,6 +299,10 @@ Panel {
 
   Plex {
     id: plex
+  }
+
+  Local {
+    id: local
   }
 
   IpcHandler {
@@ -449,7 +485,8 @@ Panel {
             options: [
               { value: "radio", label: "Radio", icon: root.towerIcon, tooltip: "Internet radio" },
               { value: "spotify", label: "Spotify", icon: root.spotifyIcon, tooltip: "Spotify" },
-              { value: "plex", label: "Plex", icon: root.plexIcon, tooltip: "The Plex music library" }
+              { value: "plex", label: "Plex", icon: root.plexIcon, tooltip: "The Plex music library" },
+              { value: "local", label: "Local", icon: root.localIcon, tooltip: "The music files in ~/Music" }
             ]
             onChanged: function(value) { root.setSource(value) }
           }
@@ -612,7 +649,10 @@ Panel {
     readonly property bool playingHere: row ? row.playing === true : false
 
     readonly property string glyph: isStation || isResult ? root.towerIcon
-                                  : kind === "spotifyTrack" || kind === "plexTrack" ? root.musicIcon
+                                  : kind === "spotifyTrack" || kind === "plexTrack" || kind === "localTrack" ? root.musicIcon
+                                  : kind === "localFolder" ? root.folderIcon
+                                  : kind === "localUp" ? root.upIcon
+                                  : kind === "localPlayFolder" ? root.playIcon
                                   : kind === "spotifyAlbum" || kind === "plexAlbum" ? root.albumIcon
                                   : kind === "spotifyArtist" || kind === "plexArtist" ? root.artistIcon
                                   : kind === "spotifyPlaylist" ? root.playlistIcon

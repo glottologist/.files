@@ -26,6 +26,7 @@ XDG_STATE_HOME=$(mktemp -d) "$out/bin/omnixy-network-speedtest-record" --nonsens
 [ -f "$out/shell/plugins/panels/media-radio/Service.qml" ] || fail "media-radio service missing"
 [ -f "$out/shell/plugins/panels/media-radio/Spotify.qml" ] || fail "media-radio Spotify source missing"
 [ -f "$out/shell/plugins/panels/media-radio/Plex.qml" ] || fail "media-radio Plex source missing"
+[ -f "$out/shell/plugins/panels/media-radio/Local.qml" ] || fail "media-radio local source missing"
 [ -x "$out/bin/omnixy-plex-auth" ] || fail "plex link tool missing"
 "$out/bin/omnixy-plex-auth" --help | grep -q -- "--server" || fail "plex link tool does not run"
 grep -q "$(nix eval --raw --impure --expr '(import <nixpkgs> {}).hello')/bin/codexbar" "$out/bin/omnixy-agent-usage-grok" || fail "codexbar not substituted"

@@ -16,11 +16,11 @@ let
   # decision record lives in agents/ alongside the scaffold notes.
   shell = pkgs.omnixy-desktop;
 
-  # The Plex source of the media panel plays through mpv rather than through a
-  # Plex client, because mpv takes commands from another process; mpv-mpris is
-  # what lets the shell's media service see what it is playing (record:
-  # agents/2026-09-27-001).
-  plexPlayer = pkgs.mpv.override { scripts = [ pkgs.mpvScripts.mpris ]; };
+  # The Plex and local sources of the media panel play through mpv rather than
+  # through a dedicated client, because mpv takes commands from another
+  # process; mpv-mpris is what lets the shell's media service see what it is
+  # playing (records: agents/2026-09-27-001, agents/2026-11-27-002).
+  panelMpv = pkgs.mpv.override { scripts = [ pkgs.mpvScripts.mpris ]; };
 
   meshtasticEnabled = username == "glottologist";
   meshcoreLauncher = pkgs.writeShellScript "omnixy-meshcore" ''
@@ -828,7 +828,7 @@ in
       };
       Service = {
         ExecStart = lib.concatStringsSep " " [
-          "${plexPlayer}/bin/mpv"
+          "${panelMpv}/bin/mpv"
           "--idle=yes"
           "--no-config"
           "--no-video"
@@ -839,6 +839,33 @@ in
         # A crash leaves the socket file behind, where it would refuse every
         # connection until the next start replaced it.
         ExecStopPost = "-${pkgs.coreutils}/bin/rm -f %t/omnixy-plex.sock";
+        Restart = "on-failure";
+        RestartSec = 2;
+      };
+    };
+
+    # A second mpv, as idle and headless as the Plex one, for the music files
+    # under ~/Music (record: agents/2026-11-27-002). It is a daemon of its own
+    # rather than a share of the Plex player, so that each source keeps its own
+    # queue and its own power control in the panel. The panel hands it whole
+    # folders as an m3u in the runtime directory, removed here with the socket.
+    services.omnixy-local = {
+      Unit = {
+        Description = "Local music playback for the Omnixy media panel";
+        PartOf = [ "omnixy-session.target" ];
+        After = [ "omnixy-session.target" ];
+      };
+      Service = {
+        ExecStart = lib.concatStringsSep " " [
+          "${panelMpv}/bin/mpv"
+          "--idle=yes"
+          "--no-config"
+          "--no-video"
+          "--no-terminal"
+          "--gapless-audio=yes"
+          "--input-ipc-server=%t/omnixy-local.sock"
+        ];
+        ExecStopPost = "-${pkgs.coreutils}/bin/rm -f %t/omnixy-local.sock %t/omnixy-local.m3u";
         Restart = "on-failure";
         RestartSec = 2;
       };

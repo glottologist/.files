@@ -164,14 +164,18 @@ assert.strictEqual(Model.suggestedName({ name: "  X  " }), "X")
 
 // --- Sources --------------------------------------------------------------
 
-assert.deepStrictEqual(Model.SOURCES, ["radio", "spotify", "plex"])
+assert.deepStrictEqual(Model.SOURCES, ["radio", "spotify", "plex", "local"])
 assert.strictEqual(Model.stepSource("radio", 1), "spotify")
-assert.strictEqual(Model.stepSource("plex", 1), "radio", "the sources wrap round")
-assert.strictEqual(Model.stepSource("radio", -1), "plex")
+assert.strictEqual(Model.stepSource("plex", 1), "local")
+assert.strictEqual(Model.stepSource("local", 1), "radio", "the sources wrap round")
+assert.strictEqual(Model.stepSource("radio", -1), "local")
 assert.strictEqual(Model.stepSource("nonsense", 1), "spotify", "an unknown source starts from the first")
 assert.strictEqual(Model.sourceLabel("plex"), "Plex")
+assert.strictEqual(Model.sourceLabel("local"), "Local")
 assert.strictEqual(Model.powerTooltip("spotify", true), "Stop the Spotify player")
 assert.strictEqual(Model.powerTooltip("radio", false), "Start the radio player")
+assert.strictEqual(Model.powerTooltip("local", false), "Start the local player")
+assert.strictEqual(Model.searchPlaceholder("local"), "Filter this folder, or search your music")
 
 assert.deepStrictEqual(Model.startUnitCommand("x.service"), ["systemctl", "--user", "start", "x.service"])
 assert.deepStrictEqual(Model.stopUnitCommand("x.service"), ["systemctl", "--user", "stop", "x.service"])
@@ -314,6 +318,116 @@ assert.strictEqual(Model.isCursorRow({ kind: "plexAlbum" }), true)
 // The radio rows are reached by default, so the older half keeps working
 // without the panel having to name its source.
 assert.strictEqual(Model.panelRows({ running: false, stations: [] })[1].kind, "start")
+
+// --- Local ----------------------------------------------------------------
+
+assert.strictEqual(Model.localRoot("/home/u"), "/home/u/Music")
+assert.strictEqual(Model.localSocketPath("/run/user/1000"), "/run/user/1000/omnixy-local.sock")
+assert.strictEqual(Model.localPlaylistPath("/run/user/1000"), "/run/user/1000/omnixy-local.m3u")
+assert.strictEqual(Model.localJoin("/m/", "/a/b/"), "/m/a/b")
+assert.strictEqual(Model.localJoin("/m", ""), "/m", "the empty folder is the root")
+assert.strictEqual(Model.localJoin("", "a"), "a", "a path inside the root stays relative")
+assert.strictEqual(Model.localParent("a/b/c"), "a/b")
+assert.strictEqual(Model.localParent("a"), "", "a top-level folder's parent is the root")
+assert.strictEqual(Model.localBaseName("a/b"), "b")
+assert.strictEqual(Model.globEscape("a*b[1]?"), "a\\*b\\[1\\]\\?")
+assert.deepStrictEqual(["Track 10", "track 2", "Track 1"].sort(Model.naturalCompare), ["Track 1", "track 2", "Track 10"])
+assert.strictEqual(Model.audioExtension("x/Song.FLAC"), "flac")
+assert.strictEqual(Model.audioExtension("Film.mp4"), "", "a video container is not music")
+assert.deepStrictEqual(JSON.parse(Model.mpvLoadListPayload("/run/x.m3u", false)).command, ["loadlist", "/run/x.m3u", "replace"])
+assert.deepStrictEqual(JSON.parse(Model.mpvLoadListPayload("/run/x.m3u", true)).command, ["loadlist", "/run/x.m3u", "append-play"])
+assert.strictEqual(Model.mpvLoadListPayload("", false), "")
+
+// The find and sh commands are run for real against a small tree, so the
+// quoting, the pruning and the ordering are tested rather than described.
+const fs = require("fs")
+const os = require("os")
+const path = require("path")
+const { execFileSync } = require("child_process")
+const run = function(command) { return execFileSync(command[0], command.slice(1), { encoding: "utf8" }) }
+const tree = fs.mkdtempSync(path.join(os.tmpdir(), "media-local-"))
+try {
+  const music = path.join(tree, "Music")
+  const touch = function(relative) {
+    fs.mkdirSync(path.dirname(path.join(music, relative)), { recursive: true })
+    fs.writeFileSync(path.join(music, relative), "")
+  }
+  for (const file of ["Artist A/Album 1/01 One.mp3", "Artist A/Album 1/02 Two.flac", "Artist A/Album 1/10 Ten.mp3",
+                      "Artist A/Album 1/9 Nine.MP3", "Artist A/Album 1/cover.jpg", "Artist A/Album 1/notes.pdf",
+                      "Artist A/Album 1/CD2/01 Disc Two.mp3", ".stfolder/hidden.mp3", "Odd [name]*/track.ogg",
+                      "Concert.mp4"]) touch(file)
+  fs.mkdirSync(path.join(music, "Artist B"))
+  fs.symlinkSync(path.join(music, "Artist A"), path.join(music, "link"))
+
+  const top = Model.parseLocalListing(run(Model.localListCommand(music)), "")
+  assert.deepStrictEqual(top.folders.map(function(f) { return f.path }), ["Artist A", "Artist B", "link", "Odd [name]*"],
+    "hidden folders are skipped and a symlinked folder counts as a folder")
+  assert.deepStrictEqual(top.tracks, [], "a video at the root is not listed")
+
+  const album = Model.parseLocalListing(run(Model.localListCommand(Model.localJoin(music, "Artist A/Album 1"))), "Artist A/Album 1")
+  assert.deepStrictEqual(album.folders.map(function(f) { return f.path }), ["Artist A/Album 1/CD2"])
+  assert.deepStrictEqual(album.tracks.map(function(t) { return t.name }), ["01 One", "02 Two", "9 Nine", "10 Ten"],
+    "tracks are in reading order and only audio files are listed")
+  assert.deepStrictEqual(album.tracks.map(function(t) { return t.meta }), ["MP3", "FLAC", "MP3", "MP3"])
+  assert.strictEqual(album.tracks[0].kind, "localTrack")
+  assert.strictEqual(album.tracks[0].path, "Artist A/Album 1/01 One.mp3")
+
+  const albums = Model.parseLocalSearch(run(Model.localSearchCommand(music, "album", 60)))
+  assert.deepStrictEqual(albums.folders.map(function(f) { return f.path }), ["Artist A/Album 1", "link/Album 1"])
+  assert.strictEqual(albums.folders[0].meta, "Artist A", "a search row says which folder it lives in")
+  const one = Model.parseLocalSearch(run(Model.localSearchCommand(music, " one ", 60)))
+  assert.strictEqual(one.tracks[0].path, "Artist A/Album 1/01 One.mp3")
+  assert.strictEqual(one.tracks[0].meta, "Artist A/Album 1 · MP3")
+  assert.strictEqual(Model.localResultCount(Model.parseLocalSearch(run(Model.localSearchCommand(music, "hidden", 60)))), 0,
+    "hidden folders are pruned from a search")
+  const odd = Model.parseLocalSearch(run(Model.localSearchCommand(music, "[name]*", 60)))
+  assert.deepStrictEqual(odd.folders.map(function(f) { return f.path }), ["Odd [name]*"], "glob characters are looked for literally")
+  assert.deepStrictEqual(odd.tracks, [])
+  assert.strictEqual(run(Model.localSearchCommand(music, "a", 2)).trim().split("\n").length, 2, "a search stops at its limit")
+
+  const playlist = path.join(tree, "queue.m3u")
+  run(Model.localPlaylistCommand(Model.localJoin(music, "Artist A/Album 1"), playlist))
+  assert.deepStrictEqual(fs.readFileSync(playlist, "utf8").trim().split("\n").map(function(p) { return path.relative(music, p) }),
+    ["Artist A/Album 1/01 One.mp3", "Artist A/Album 1/02 Two.flac", "Artist A/Album 1/9 Nine.MP3",
+     "Artist A/Album 1/10 Ten.mp3", "Artist A/Album 1/CD2/01 Disc Two.mp3"],
+    "a folder plays every track beneath it, in disc and track order")
+  assert.throws(function() { run(Model.localPlaylistCommand(Model.localJoin(music, "Artist B"), playlist)) },
+    "a folder with no music fails rather than handing mpv an empty queue")
+
+  const rootRows = Model.panelRows({ source: "local", query: "", mode: "library", local: { path: "", listing: top } })
+  assert.strictEqual(rootRows[0].title, "MUSIC")
+  assert.strictEqual(rootRows[0].count, 4)
+  assert.strictEqual(rootRows[1].kind, "localPlayFolder", "the root has no way up")
+  assert.strictEqual(rootRows[1].text, "Play everything in Music")
+  assert.strictEqual(rootRows[2].kind, "localFolder")
+
+  const albumRows = Model.panelRows({ source: "local", query: "", mode: "library", local: { path: "Artist A/Album 1", listing: album } })
+  assert.strictEqual(albumRows[0].title, "ALBUM 1")
+  assert.deepStrictEqual([albumRows[1].kind, albumRows[1].text], ["localUp", "Up to Artist A"])
+  assert.strictEqual(albumRows[2].kind, "localPlayFolder")
+  assert.deepStrictEqual(albumRows.slice(3).map(function(r) { return r.kind }),
+    ["localFolder", "localTrack", "localTrack", "localTrack", "localTrack"], "folders come before tracks")
+
+  const filtered = Model.panelRows({ source: "local", query: "two", mode: "library", local: { path: "Artist A/Album 1", listing: album } })
+  assert.strictEqual(filtered[0].count, 1, "the box filters the folder on show")
+  assert.ok(filtered.every(function(r) { return r.kind !== "localPlayFolder" }), "no play-all while a filter is on")
+  assert.deepStrictEqual([filtered[filtered.length - 1].kind, filtered[filtered.length - 1].text], ["search", "Search your music for “two”"])
+  const unmatched = Model.panelRows({ source: "local", query: "zzz", mode: "library", local: { path: "", listing: top } })
+  assert.ok(unmatched.some(function(r) { return r.kind === "empty" && r.text === "Nothing in this folder matches that." }))
+  assert.strictEqual(Model.panelRows({ source: "local", mode: "library", local: { path: "", loading: true } })[1].text, "Reading the folder…")
+  assert.strictEqual(Model.panelRows({ source: "local", mode: "results", local: { searching: true } })[1].text, "Searching your music…")
+  assert.strictEqual(Model.panelRows({ source: "local", mode: "results", local: { results: {} } })[1].text, "Nothing in your music matches that.")
+  const foundRows = Model.panelRows({ source: "local", mode: "results", local: { results: albums } })
+  assert.deepStrictEqual([foundRows[0].title, foundRows[0].count], ["FOLDERS", 2])
+
+  assert.strictEqual(Model.isQueueRow({ kind: "localTrack" }), true, "a local track can be queued")
+  assert.strictEqual(Model.isQueueRow({ kind: "localFolder" }), true, "a local folder can be queued")
+  assert.strictEqual(Model.isQueueRow({ kind: "localUp" }), false)
+  assert.strictEqual(Model.isCursorRow({ kind: "localUp" }), true)
+  assert.strictEqual(Model.isCursorRow({ kind: "localPlayFolder" }), true)
+} finally {
+  fs.rmSync(tree, { recursive: true, force: true })
+}
 EOF
 
 [ $? -eq 0 ] || fail "media-radio model assertions"

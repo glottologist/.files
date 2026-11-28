@@ -57,9 +57,17 @@ let
     if builtins.pathExists ollamaApiKeyFile
     then lib.removeSuffix "\n" (builtins.readFile ollamaApiKeyFile)
     else "";
+  # Pi treats an unset $OLLAMA_API_KEY as "provider not logged in" and hides
+  # every model on it. `!cat` reads the checkout file when the request is sent.
+  # A Nix path string becomes a store copy under flake eval, so this is a
+  # literal. Other homes must not receive this path.
+  ollamaCloudApiKey =
+    if config.home.username == "glottologist" && builtins.pathExists ollamaApiKeyFile
+    then "!cat /home/glottologist/development/glottologist/.files/secrets/ollama-api-key.txt"
+    else "$OLLAMA_API_KEY";
   # Only this home exports OPENROUTER_API_KEY, and a shell keeps the value from
   # its login, so a rotated key goes stale there. `!cat` reads the checkout file
-  # at request time.
+  # at request time instead, as ollamaCloudApiKey does.
   openrouterApiKey =
     if config.home.username == "glottologist"
     then "!cat /home/glottologist/development/glottologist/.files/secrets/openrouter-api-key.txt"
@@ -89,6 +97,12 @@ let
         "anthropic/claude-opus-4-7:high"
         "llamacpp/minimax-m2.7:high"
         "ollama/qwen3.8:27b"
+      ] ++ lib.optionals (ollama_api_key != "") [
+        # https://ollama.com/v1 ids. No :cloud suffix. The local tags 401:
+        # the daemon ignores the client bearer and has no key of its own.
+        "ollama-cloud/hy4"
+        "ollama-cloud/deepseek-v4.1-flash"
+        "ollama-cloud/glm-5.3"
       ] ++ lib.optionals (config.home.username == "glottologist") [
         # A pattern that matches no model warns at every start, and only this
         # home has an OpenRouter key.
@@ -101,6 +115,8 @@ let
         "openrouter-picks/deepseek/deepseek-v4.1-flash-1017"
         "openrouter-picks/google/gemini-4-neon"
         "openrouter-picks/tencent/hy4-flash"
+        "openrouter-picks/qwen/qwen4-max"
+        "openrouter-picks/qwen/qwen3.5-397b-a17b"
       ];
     }
   );
@@ -1307,6 +1323,9 @@ in
             # ollama parses its thinking server-side, hence `reasoning`.
             # contextWindow tracks OLLAMA_CONTEXT_LENGTH on the unit, not the
             # model's native 262144.
+            #
+            # Cloud models are the ollama-cloud provider below. The local daemon
+            # ignores the client bearer, so a :cloud tag from this provider 401s.
             ollama = {
               baseUrl = "http://127.0.0.1:11434/v1";
               api = "openai-completions";
@@ -1481,6 +1500,100 @@ in
                     input = 0.035;
                     output = 0.1405;
                     cacheRead = 0.0015;
+                    cacheWrite = 0.0;
+                  };
+                }
+                {
+                  id = "qwen/qwen4-max";
+                  name = "Qwen4 Max (OpenRouter)";
+                  reasoning = true;
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  contextWindow = 1000000;
+                  cost = {
+                    input = 1.425;
+                    output = 4.275;
+                    cacheRead = 0.07125;
+                    cacheWrite = 1.78125;
+                  };
+                }
+                {
+                  id = "qwen/qwen3.5-397b-a17b";
+                  name = "Qwen3.5 397B A17B (OpenRouter)";
+                  reasoning = true;
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  contextWindow = 262144;
+                  cost = {
+                    input = 0.5;
+                    output = 3.6;
+                    cacheRead = 0.3;
+                    cacheWrite = 0.0;
+                  };
+                }
+              ];
+            };
+            # Cloud ids have no :cloud suffix. A :cloud tag through the local
+            # ollama provider 401s: the daemon ignores the client bearer.
+            "ollama-cloud" = {
+              baseUrl = "https://ollama.com/v1";
+              api = "openai-completions";
+              apiKey = ollamaCloudApiKey;
+              models = [
+                {
+                  id = "hy4";
+                  name = "Hy4 (Ollama Cloud)";
+                  reasoning = true;
+                  # Library tag: vision, tools, thinking, cloud. 774B MoE.
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  # Published 1M window. Prices are USD per million tokens.
+                  contextWindow = 1000000;
+                  cost = {
+                    input = 0.834;
+                    output = 2.501;
+                    cacheRead = 0.042;
+                    cacheWrite = 0.0;
+                  };
+                }
+                {
+                  id = "deepseek-v4.1-flash";
+                  name = "DeepSeek V4.1 Flash (Ollama Cloud)";
+                  reasoning = true;
+                  # Library tag: vision, tools, thinking, cloud. 763B MoE.
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  # Published 1M window. Prices are USD per million tokens at
+                  # Ollama's peak rate; off-peak is half of each.
+                  contextWindow = 1000000;
+                  cost = {
+                    input = 0.30;
+                    output = 1.20;
+                    cacheRead = 0.006;
+                    cacheWrite = 0.0;
+                  };
+                }
+                {
+                  id = "glm-5.3";
+                  name = "GLM-5.3 (Ollama Cloud)";
+                  reasoning = true;
+                  # Library tag is text-only: tools, thinking, cloud. No vision.
+                  input = [ "text" ];
+                  # Published 1M window. Prices are USD per million tokens.
+                  # Ollama lists input, cached read, and output; no cache-write price.
+                  contextWindow = 1000000;
+                  cost = {
+                    input = 1.40;
+                    output = 4.40;
+                    cacheRead = 0.26;
                     cacheWrite = 0.0;
                   };
                 }
