@@ -140,6 +140,7 @@
             "ventoy-1.1.12"
             "tmate-unstable-2022-08-07"
             "electron-39.8.10"
+            "keybase-gui-6.5.1"
           ];
         };
         overlays = [

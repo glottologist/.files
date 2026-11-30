@@ -2,11 +2,17 @@
   programs.hyprlock = {
     enable = true;
     settings = {
+      # hyprlock 0.9 has no loading bar, takes grace and no-fade-in as command
+      # flags (hypridle.nix passes --grace), and moved fail_timeout here from
+      # input-field; the old fail_transition is the inputFieldColors animation.
       general = {
-        disable_loading_bar = true;
-        grace = 5;
         hide_cursor = true;
-        no_fade_in = false;
+        fail_timeout = 2000; # 2 seconds
+      };
+      animations = {
+        animation = [
+          "inputFieldColors, 1, 3, linear" # speed is in tenths of a second
+        ];
       };
       background = [
         {
@@ -59,8 +65,6 @@
 
           # Input field behavior
           fail_text = "Authentication Failed";
-          fail_timeout = 2000; # 2 seconds
-          fail_transition = 300; # 300ms transition
         }
       ];
 

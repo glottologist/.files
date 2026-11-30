@@ -68,7 +68,15 @@
     virt-viewer
     wget
     ytmdl
+    hyprlock
   ];
+
+  # programs.hyprlock would also enable services.hypridle, whose system unit is
+  # wanted by graphical-session.target and so runs classic's idle lock in every
+  # graphical session, Omnixy included, where it fights the shell's own lock.
+  # Home Manager starts hypridle for the classic profile alone, so the system
+  # needs only the package and the PAM service.
+  security.pam.services.hyprlock = { };
 
   programs = {
     ssh.askPassword = lib.mkForce "${pkgs.seahorse}/libexec/seahorse/ssh-askpass";
@@ -81,7 +89,6 @@
     dconf.enable = true;
     hyprland.enable = true;
     seahorse.enable = true;
-    hyprlock.enable = true;
     gpu-screen-recorder.enable = true;
     fuse.userAllowOther = true;
     virt-manager.enable = true;
