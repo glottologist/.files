@@ -15,6 +15,7 @@ let
   # classic and caelestia profiles are adopted one by one on top of it. The
   # decision record lives in agents/ alongside the scaffold notes.
   shell = pkgs.omnixy-desktop;
+  disktree = pkgs.callPackage ./disktree.nix { };
 
   # The Plex and local sources of the media panel play through mpv rather than
   # through a dedicated client, because mpv takes commands from another
@@ -528,6 +529,11 @@ in
         "^(pavucontrol|org.pulseaudio.pavucontrol|com.saivert.pwvucontrol|nwg-look|qt5ct|qt6ct|nm-connection-editor|blueman-manager|.blueman-manager-wrapped|file-roller|org.gnome.FileRoller|gnome-disks|nwg-displays)$",
         { tag = "+floating-window" }
       )
+
+      -- disktree is designed for a roomy floating window (upstream README recommends 1400x900).
+      o.window("^disktree$", { float = true })
+      o.window("^disktree$", { center = true })
+      o.window("^disktree$", { size = { 1400, 900 } })
     '';
 
     "omnixy-cfg/bindings.lua".source = ./bindings.lua;
@@ -570,6 +576,7 @@ in
 
   home.packages = [
     backgroundSetSwitcher
+    disktree
   ]
   ++ lib.optionals meshtasticEnabled [
     pkgs.gtk-meshtastic-client
@@ -894,6 +901,27 @@ in
       cp -r "${shell}/themes/catppuccin-latte" "$state/theme"
       chmod -R u+w "$state/theme"
       echo catppuccin-latte > "$state/theme.name"
+    fi
+  '';
+
+  # gpui-omarchy apps (such as disktree) read and watch
+  # ~/.local/state/omarchy/current/{theme/colors.toml,theme.name}. Symlink that
+  # path to Omnixy's live current theme so they track omnixy-theme-set live.
+  # Move any stale pre-rename copy aside non-destructively on first run.
+  home.activation.omnixyLinkOmarchyTheme = lib.hm.dag.entryAfter [ "omnixySeedTheme" ] ''
+    omarchy_state="$HOME/.local/state/omarchy"
+    link="$omarchy_state/current"
+    if [ -d "$HOME/.local/state/omnixy/current" ]; then
+      mkdir -p "$omarchy_state"
+      if [ -d "$link" ] && [ ! -L "$link" ]; then
+        backup="$omarchy_state/current.pre-omnixy-link"
+        if [ ! -e "$backup" ]; then
+          mv "$link" "$backup"
+        fi
+      fi
+      if [ -L "$link" ] || [ ! -e "$link" ]; then
+        ln -sfn ../omnixy/current "$link"
+      fi
     fi
   '';
 
