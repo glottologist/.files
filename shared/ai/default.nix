@@ -1097,6 +1097,22 @@ let
     })
     // mkSharedSkills "${dir}/skills";
   grokFiles = lib.foldl lib.recursiveUpdate { } (map mkGrokFiles grokProfiles);
+  # Antigravity CLI (agy) has no profile env var and stores its OAuth token in
+  # the desktop keyring; each profile gets the same rules and skills, and the
+  # fish functions agp/agw bind-mount the profile over ~/.gemini with bwrap
+  # and bypass D-Bus so each profile keeps its own file-backed OAuth token.
+  geminiProfiles = [
+    ".gemini"
+    ".gemini-personal"
+    ".gemini-work"
+  ];
+  mkGeminiFiles =
+    dir:
+    mkSharedSkills "${dir}/antigravity-cli/skills"
+    // {
+      "${dir}/GEMINI.md".text = builtins.readFile ../../secrets/ai/AGENTS.md;
+    };
+  geminiFiles = lib.foldl lib.recursiveUpdate { } (map mkGeminiFiles geminiProfiles);
   # agentskills.io standard user path (Codex also scans ~/.agents/skills).
   # Default Claude Code path (~/.claude/skills) in addition to personal/work profiles.
   agentsSkillsFiles = mkSharedSkills ".agents/skills" // mkSharedSkills ".claude/skills";
@@ -1165,6 +1181,9 @@ in
         for root in ${lib.escapeShellArgs grokProfiles}; do
           $DRY_RUN_CMD ${pkgs.bash}/bin/bash "$migrate" "$home/$root/skills" "''${grok_names[@]}" "''${shared_names[@]}"
         done
+        for root in ${lib.escapeShellArgs geminiProfiles}; do
+          $DRY_RUN_CMD ${pkgs.bash}/bin/bash "$migrate" "$home/$root/antigravity-cli/skills" "''${shared_names[@]}"
+        done
         for root in .agents/skills .claude/skills .claude-personal/skills .claude-work/skills ${lib.optionalString installForge ".forge/skills "}.pi/agent/skills; do
           $DRY_RUN_CMD ${pkgs.bash}/bin/bash "$migrate" "$home/$root" "''${shared_names[@]}"
         done
@@ -1193,6 +1212,7 @@ in
 
     packages =
       (with pkgs; [
+        bubblewrap
         llm
         python3Packages.huggingface-hub # huggingface-cli
         gorilla-cli
@@ -1232,8 +1252,8 @@ in
       // piFiles
       // codexFiles
       // grokFiles
+      // geminiFiles
       // agentsSkillsFiles
-      // mkSharedSkills ".gemini/antigravity-cli/skills"
       // {
         ".config/opencode/opencode.json".text = builtins.toJSON {
           "$schema" = "https://opencode.ai/config.json";
@@ -1605,7 +1625,6 @@ in
         # A whole-directory link, so a new tool needs no entry here — only a
         # `git add` and a rebuild.
         "agent-tools".source = ../../secrets/agent-tools;
-        ".gemini/GEMINI.md".text = builtins.readFile ../../secrets/ai/AGENTS.md;
         # CODERABBIT PLUGIN CACHE
         ".claude/plugins/cache/claude-plugins-official/coderabbit/1.0.0/.claude-plugin/plugin.json".text =
           builtins.readFile

@@ -5,6 +5,8 @@
   stdenv,
   ...
 }: {
+  xdg.configFile."fish/functions/agp.fish".source = ./functions/agp.fish;
+  xdg.configFile."fish/functions/agw.fish".source = ./functions/agw.fish;
   xdg.configFile."fish/functions/airplane_mode_toggle.fish".source = ./functions/airplane_mode_toggle.fish;
   xdg.configFile."fish/functions/alert.fish".source = ./functions/alert.fish;
   xdg.configFile."fish/functions/bluetooth_toggle.fish".source = ./functions/bluetooth_toggle.fish;
