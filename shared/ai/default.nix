@@ -1106,10 +1106,28 @@ let
     ".gemini-personal"
     ".gemini-work"
   ];
+  skillsIn =
+    directory:
+    lib.mapAttrs (name: _: directory + "/${name}") (
+      lib.filterAttrs (
+        name: type: type == "directory" && builtins.pathExists (directory + "/${name}/SKILL.md")
+      ) (builtins.readDir directory)
+    );
+  codingSkillsDir = s + "/skills/coding-skills";
+  # Keep the language bundles together in the store for their ../shared references.
+  geminiSkillSources =
+    skillsIn ../../secrets/ai/codex/skills
+    // skillsIn (s + "/skills")
+    // lib.mapAttrs (name: _: "${codingSkillsDir}/${name}") (skillsIn codingSkillsDir)
+    // skillsIn sharedSkillsDir;
   mkGeminiFiles =
     dir:
-    mkSharedSkills "${dir}/antigravity-cli/skills"
+    let
+      root = "${dir}/antigravity-cli/skills";
+    in
+    mkSkillFiles root geminiSkillSources
     // {
+      "${root}/shared".source = "${codingSkillsDir}/shared";
       "${dir}/GEMINI.md".text = builtins.readFile ../../secrets/ai/AGENTS.md;
     };
   geminiFiles = lib.foldl lib.recursiveUpdate { } (map mkGeminiFiles geminiProfiles);
@@ -1182,7 +1200,7 @@ in
           $DRY_RUN_CMD ${pkgs.bash}/bin/bash "$migrate" "$home/$root/skills" "''${grok_names[@]}" "''${shared_names[@]}"
         done
         for root in ${lib.escapeShellArgs geminiProfiles}; do
-          $DRY_RUN_CMD ${pkgs.bash}/bin/bash "$migrate" "$home/$root/antigravity-cli/skills" "''${shared_names[@]}"
+          $DRY_RUN_CMD ${pkgs.bash}/bin/bash "$migrate" "$home/$root/antigravity-cli/skills" ${lib.escapeShellArgs (builtins.attrNames geminiSkillSources)}
         done
         for root in .agents/skills .claude/skills .claude-personal/skills .claude-work/skills ${lib.optionalString installForge ".forge/skills "}.pi/agent/skills; do
           $DRY_RUN_CMD ${pkgs.bash}/bin/bash "$migrate" "$home/$root" "''${shared_names[@]}"
