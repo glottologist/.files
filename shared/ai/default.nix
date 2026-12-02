@@ -1101,6 +1101,7 @@ let
   # the desktop keyring; each profile gets the same rules and skills, and the
   # fish functions agp/agw bind-mount the profile over ~/.gemini with bwrap
   # and bypass D-Bus so each profile keeps its own file-backed OAuth token.
+  geminiSkillRoot = dir: "${dir}/config/skills";
   geminiProfiles = [
     ".gemini"
     ".gemini-personal"
@@ -1123,7 +1124,7 @@ let
   mkGeminiFiles =
     dir:
     let
-      root = "${dir}/antigravity-cli/skills";
+      root = geminiSkillRoot dir;
     in
     mkSkillFiles root geminiSkillSources
     // {
@@ -1199,8 +1200,8 @@ in
         for root in ${lib.escapeShellArgs grokProfiles}; do
           $DRY_RUN_CMD ${pkgs.bash}/bin/bash "$migrate" "$home/$root/skills" "''${grok_names[@]}" "''${shared_names[@]}"
         done
-        for root in ${lib.escapeShellArgs geminiProfiles}; do
-          $DRY_RUN_CMD ${pkgs.bash}/bin/bash "$migrate" "$home/$root/antigravity-cli/skills" ${lib.escapeShellArgs (builtins.attrNames geminiSkillSources)}
+        for root in ${lib.escapeShellArgs (map geminiSkillRoot geminiProfiles)}; do
+          $DRY_RUN_CMD ${pkgs.bash}/bin/bash "$migrate" "$home/$root" ${lib.escapeShellArgs (builtins.attrNames geminiSkillSources)}
         done
         for root in .agents/skills .claude/skills .claude-personal/skills .claude-work/skills ${lib.optionalString installForge ".forge/skills "}.pi/agent/skills; do
           $DRY_RUN_CMD ${pkgs.bash}/bin/bash "$migrate" "$home/$root" "''${shared_names[@]}"

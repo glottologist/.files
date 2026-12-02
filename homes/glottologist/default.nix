@@ -96,6 +96,23 @@ in
 
     packages = defaultPkgs ++ [ orivon ];
 
+    activation.installNod =
+      let
+        flatpak = lib.getExe pkgs.flatpak;
+        version = "0.10.6";
+        commit = "930ba88ae129fb0e10b74dc74270803f5ad5f308a215c0b4dace004da9ed32b1";
+        bundle = pkgs.fetchurl {
+          url = "https://github.com/n8n-io/nod/releases/download/nod-v${version}/nod-linux-x64.flatpak";
+          hash = "sha256-yaCN8bgFkGB+eoJ4yAbvs9t+wrVG+T2slrRTm1CclMM=";
+        };
+      in
+      lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        if [[ "$(${flatpak} info --user --show-commit io.n8n.Nod 2>/dev/null)" != ${commit} ]]; then
+          run ${flatpak} remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          run ${flatpak} install --user --noninteractive --or-update --bundle ${bundle}
+        fi
+      '';
+
     sessionPath = [
       "$HOME/.local/bin"
     ];
