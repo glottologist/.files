@@ -38,4 +38,10 @@ runtime=$(nix eval --impure --expr 'let pkgs = import <nixpkgs> {}; in (pkgs.cal
 grep -q vips <<<"$runtime" || fail "runtimePath lacks vips"
 grep -q socat <<<"$runtime" || fail "runtimePath lacks socat, which carries mpv's IPC"
 grep -q spotify-player <<<"$runtime" || fail "runtimePath lacks spotify-player"
+grep -q hyprlock <<<"$runtime" || fail "runtimePath lacks hyprlock"
+[ ! -e "$out/shell/plugins/lock" ] || fail "shell lock plugin was not removed"
+grep -q 'exec_cmd("hyprlock")' "$out/bin/omnixy-system-lock" || fail "omnixy-system-lock does not launch hyprlock"
+grep -q -- '--recover' "$out/bin/omnixy-system-lock" || fail "omnixy-system-lock lacks --recover"
+grep -q 'pgrep -x hyprlock' "$out/bin/omnixy-system-sleep-lock" || fail "omnixy-system-sleep-lock does not check hyprlock"
+grep -q 'pgrep -x hyprlock' "$out/shell/plugins/services/idle/Service.qml" || fail "idle service still queries shell lock"
 echo PASS

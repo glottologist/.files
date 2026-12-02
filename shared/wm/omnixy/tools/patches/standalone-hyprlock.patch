@@ -1,0 +1,187 @@
+--- a/bin/omarchy-restart-shell
++++ b/bin/omarchy-restart-shell
+@@ -18,49 +18,13 @@
+   [[ -n $hypr_dir ]] && export HYPRLAND_INSTANCE_SIGNATURE=${hypr_dir##*/}
+ fi
+ 
+-# Restarting a live lock client would kill the lock screen and strand the
+-# session behind Hyprland's failsafe. But a LOCK session without an active
+-# locker — the shell died, or its crash handler re-execed a fresh instance
+-# that holds no lock — sits in that failsafe with no way to authenticate,
+-# and a restart plus re-lock is the only way back in without a reboot. So
+-# ask the lock service rather than merely pinging the shell: only a locker
+-# that reports the lock secure or in progress is worth preserving.
+-relock=0
+-if omarchy-hyprland-session-locked; then
+-  locking=$(OMARCHY_PATH="$session_omarchy_path" OMARCHY_SHELL_IPC_TIMEOUT=0.5s omarchy-shell lock status 2>/dev/null |
+-    jq -r '.secure or .requested' 2>/dev/null)
+-  if [[ $locking == "true" ]]; then
+-    echo "Refusing to restart Omarchy shell while the session is locked." >&2
+-    exit 1
+-  fi
+-  relock=1
++# hyprlock is a standalone process, so restarting omarchy-shell cannot drop a
++# live lock. If Hyprland is locked with no running hyprlock (a stranded dead
++# lockscreen), restore hyprlock immediately before restarting the shell.
++if omarchy-hyprland-session-locked && ! pgrep -x hyprlock >/dev/null 2>&1; then
++  omarchy-system-lock >/dev/null 2>&1 || true
+ fi
+ 
+-# The lock plugin loads asynchronously, so a fresh shell answers ping before
+-# it can lock, and may even refuse early lock requests while its plugins or
+-# PAM config are still loading. Mirror omarchy-system-sleep-lock: request the
+-# lock and poll until the session reports secure, re-requesting as needed, so
+-# recovery never claims success while the failsafe is still up. The deadline
+-# is generous because slow plugin discovery delays the lock IPC target.
+-relock_session() {
+-  local state deadline=$((SECONDS + 30))
+-
+-  while (( SECONDS < deadline )); do
+-    state=$(OMARCHY_PATH="$session_omarchy_path" OMARCHY_SHELL_IPC_TIMEOUT=0.5s omarchy-shell lock status 2>/dev/null |
+-      jq -r 'if .secure == true then "secure" elif .requested == true then "locking" else "idle" end' 2>/dev/null)
+-
+-    case $state in
+-      secure) return 0 ;;
+-      locking) ;;
+-      *) OMARCHY_PATH="$session_omarchy_path" OMARCHY_SHELL_IPC_TIMEOUT=0.5s omarchy-shell lock lock >/dev/null 2>&1 ;;
+-    esac
+-
+-    sleep 0.1
+-  done
+-
+-  return 1
+-}
+-
+ # Each kill stops the oldest matching instance and only returns once it has
+ # fully exited, so the no-duplicate launch below can't race a dying shell.
+ while timeout 5 quickshell kill -p "$CONFIG_DIR" --any-display >/dev/null 2>&1; do :; done
+@@ -71,12 +35,6 @@
+ 
+ for (( attempt = 0; attempt < 20; attempt++ )); do
+   if OMARCHY_PATH="$session_omarchy_path" OMARCHY_SHELL_IPC_TIMEOUT=0.5s omarchy-shell shell ping >/dev/null 2>&1; then
+-    # The session stays compositor-locked after the old lock client died, so
+-    # re-acquire the lock and let the user authenticate out of it.
+-    if (( relock )) && ! relock_session; then
+-      echo "Omarchy shell restarted, but the session lock was not re-secured." >&2
+-      exit 1
+-    fi
+     # Invitation toasts (like Voxtype/fingerprint setup) die with the old
+     # shell, and their notify-send waiters hang forever: the dying server
+     # never emits NotificationClosed. A still-running omarchy-*-invitation
+--- a/bin/omarchy-system-lock
++++ b/bin/omarchy-system-lock
+@@ -5,7 +5,15 @@
+ # omarchy:name=lock
+ # omarchy:examples=omarchy system lock
+ 
+-omarchy-shell lock lock >/dev/null
++if [[ ${1:-} == "--recover" ]]; then
++  pkill -9 -x hyprlock 2>/dev/null || true
++  timeout 1s pidwait -x hyprlock 2>/dev/null || sleep 0.1
++fi
++
++if ! pgrep -x hyprlock >/dev/null 2>&1; then
++  hyprctl dispatch 'hl.dsp.exec_cmd("hyprlock")' >/dev/null 2>&1 \
++    || setsid -f hyprlock >/dev/null 2>&1 </dev/null
++fi
+ 
+ # Set keyboard layout to default (first layout)
+ hyprctl switchxkblayout all 0 > /dev/null 2>&1
+--- a/bin/omarchy-system-sleep-lock
++++ b/bin/omarchy-system-sleep-lock
+@@ -9,8 +9,7 @@
+ # is bounded by what is left of the budget, so the deadline enforces itself
+ # rather than depending on an estimate of how long a step ought to take.
+ budget_cap_ms=12000
+-lock_timeout_ms=1000
+-status_timeout_ms=500
++retry_interval_ms=500
+ poll_interval=0.1
+ 
+ # logind decides how long a delay inhibitor may hold the machine, and the
+@@ -49,38 +48,13 @@
+   echo $((deadline_ms - 10#${EPOCHREALTIME//[!0-9]/} / 1000))
+ }
+ 
+-# Clamping to what is left as well as to the call's own limit is what lets the
+-# loop below stay a plain "while there is time" without predicting step costs.
+-lock_ipc() {
+-  local limit=$1 remaining seconds
+-  shift
+-
+-  remaining=$(remaining_ms)
+-  (( remaining > 0 )) || return 1
+-  (( limit < remaining )) || limit=$remaining
+-  printf -v seconds '%d.%03d' $((limit / 1000)) $((limit % 1000))
+-
+-  OMARCHY_SHELL_IPC_TIMEOUT="$seconds" \
+-    timeout --kill-after=0.1s "$seconds" omarchy-shell "$@"
+-}
+-
+-# The shell answers refusals on stdout with a zero exit, so the reply is the
+-# only way to spot a lock it can never perform. Nothing else needs inspecting:
+-# the status poll is what confirms success, and re-requesting is idempotent, so
+-# a request that may not have landed costs nothing to repeat.
+ request_lock() {
+-  case $(lock_ipc "$lock_timeout_ms" lock lock 2>/dev/null) in
+-    missing-pam) report_unsecured "no lock screen is configured" ;;
+-  esac
++  command -v hyprlock >/dev/null 2>&1 || report_unsecured "hyprlock is not installed"
++  omarchy-system-lock >/dev/null 2>&1 || true
+ }
+ 
+-# secure: done. locking: the shell has the request and is working on it, so
+-# leave it alone. Anything else, unreadable replies included, means ask again.
+-lock_state() {
+-  jq -r 'if .secure == true then "secure"
+-         elif .requested == true then "locking"
+-         else "idle" end' \
+-    <<<"$(lock_ipc "$status_timeout_ms" lock status 2>/dev/null)" 2>/dev/null
++is_locked() {
++  pgrep -x hyprlock >/dev/null 2>&1 && omarchy-hyprland-session-locked
+ }
+ 
+ sync_clamshell() {
+@@ -105,20 +79,24 @@
+ }
+ 
+ # Request the lock before touching monitor state, so a stuck Hyprland IPC call
+-# cannot consume the window before Quickshell has begun securing the session.
++# cannot consume the window before hyprlock has begun securing the session.
+ request_lock
+ sync_clamshell
++last_request_ms=$(remaining_ms)
+ 
+ # The trailing sleep can overshoot the deadline by one interval, which is well
+ # inside the reserve derive_budget_ms already held back for logind.
+ while (( $(remaining_ms) > 0 )); do
+-  case $(lock_state) in
+-    secure) exit 0 ;;
+-    locking) ;;
+-    *) request_lock ;;
+-  esac
++  if is_locked; then
++    exit 0
++  fi
++
++  if ! pgrep -x hyprlock >/dev/null 2>&1 && (( last_request_ms - $(remaining_ms) >= retry_interval_ms )); then
++    request_lock
++    last_request_ms=$(remaining_ms)
++  fi
+ 
+   sleep "$poll_interval"
+ done
+ 
+-report_unsecured "the shell did not secure the session within ${budget_ms}ms"
++report_unsecured "hyprlock did not secure the session within ${budget_ms}ms"
+--- a/shell/plugins/services/idle/Service.qml
++++ b/shell/plugins/services/idle/Service.qml
+@@ -65,7 +65,7 @@
+   function launchScreensaver() {
+     root.screensaverStartedThisCycle = true
+     screensaverLaunchGraceTimer.restart()
+-    runProcess(screensaverProcess, "screensaver", "[[ $(omarchy-shell lock isLocked 2>/dev/null) == \"true\" ]] || omarchy-launch-screensaver")
++    runProcess(screensaverProcess, "screensaver", "pgrep -x hyprlock >/dev/null 2>&1 || omarchy-hyprland-session-locked || omarchy-launch-screensaver")
+   }
+ 
+   function lockSystem(reason) {

@@ -5,7 +5,15 @@
 # omnixy:name=lock
 # omnixy:examples=omnixy system lock
 
-omnixy-shell lock lock >/dev/null
+if [[ ${1:-} == "--recover" ]]; then
+  pkill -9 -x hyprlock 2>/dev/null || true
+  timeout 1s pidwait -x hyprlock 2>/dev/null || sleep 0.1
+fi
+
+if ! pgrep -x hyprlock >/dev/null 2>&1; then
+  hyprctl dispatch 'hl.dsp.exec_cmd("hyprlock")' >/dev/null 2>&1 \
+    || setsid -f hyprlock >/dev/null 2>&1 </dev/null
+fi
 
 # Set keyboard layout to default (first layout)
 hyprctl switchxkblayout all 0 > /dev/null 2>&1

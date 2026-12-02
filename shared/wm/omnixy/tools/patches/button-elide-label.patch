@@ -1,0 +1,45 @@
+--- a/shell/Ui/Button.qml
++++ b/shell/Ui/Button.qml
+@@ -70,9 +70,19 @@ BorderSurface {
+   // Reserve the largest border any visual state can paint. Otherwise a
+   // borderless idle button grows by a pixel per side on hover/focus and
+   // relayouts neighboring controls.
+-  implicitWidth: row.implicitWidth + horizontalPadding * 2 + _reservedBorderLeft + _reservedBorderRight
+-  implicitHeight: row.implicitHeight + verticalPadding * 2 + _reservedBorderTop + _reservedBorderBottom
++  readonly property real _contentImplicitWidth:
++    (iconItem.visible ? iconItem.implicitWidth : 0)
++    + (iconItem.visible && labelItem.visible ? row.spacing : 0)
++    + (labelItem.visible ? labelItem.implicitWidth : 0)
++  readonly property real _availableLabelWidth: Math.max(
++    0,
++    root.width - leftPadding - rightPadding - _reservedBorderLeft - _reservedBorderRight
++      - (iconItem.visible ? iconItem.implicitWidth + row.spacing : 0)
++  )
++  implicitWidth: Math.ceil(_contentImplicitWidth) + leftPadding + rightPadding + _reservedBorderLeft + _reservedBorderRight
++  implicitHeight: row.implicitHeight + topPadding + bottomPadding + _reservedBorderTop + _reservedBorderBottom
+   radius: Style.cornerRadius
++  clip: true
+ 
+   readonly property bool hot: mouseArea.containsMouse || hasCursor
+   readonly property bool _showFocusRing: focusable && activeFocus
+@@ -159,6 +169,7 @@ BorderSurface {
+     spacing: Style.spacing.controlGap
+ 
+     Text {
++      id: iconItem
+       textFormat: Text.PlainText
+       visible: root.iconText !== ""
+       text: root.iconText
+@@ -179,9 +190,12 @@ BorderSurface {
+     }
+ 
+     Text {
++      id: labelItem
+       textFormat: Text.PlainText
+       visible: root.text !== ""
+       text: root.text
++      width: Math.min(Math.ceil(implicitWidth), root._availableLabelWidth)
++      elide: Text.ElideRight
+       color: root.selected ? root._selectedColor : root.foreground
+       font.family: root.fontFamily
+       font.pixelSize: root.fontSize

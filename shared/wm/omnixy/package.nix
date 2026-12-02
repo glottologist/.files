@@ -24,6 +24,7 @@
   gtk3,
   wireplumber,
   quickshell,
+  hyprlock,
   udiskie,
   qrencode,
   hyprsunset,
@@ -40,8 +41,10 @@
   socat,
   spotify-player,
   codexbar,
+  callPackage,
 }:
 let
+  providerIcons = (callPackage ../waybar/codexbar-waybar.nix { inherit codexbar; }).src;
   # Arch package name -> the command that proves it is present. The few
   # surviving omnixy-pkg-present callers (about, setup, style.unlock) use
   # this to decide whether a row applies. Unlisted names test themselves.
@@ -194,7 +197,19 @@ stdenvNoCC.mkDerivation {
 
     substituteInPlace $out/bin/omnixy-agent-usage-grok \
       --replace-fail "@codexbar@" "${codexbar}/bin/codexbar"
+    # Standalone hyprlock owns ext-session-lock-v1 so Quickshell crashes or
+    # plugin reloads cannot orphan the lock; remove the shell lock plugin so
+    # its stranded-lock loop never races hyprlock.
+    rm -rf $out/shell/plugins/lock
     patchShebangs $out/bin
+    assets=$out/shell/plugins/agents/assets
+    for provider in antigravity openrouter ollama; do
+      ln -s omnixy-agent-usage-grok "$out/bin/omnixy-agent-usage-$provider"
+      icon=${providerIcons}/assets/providers/ProviderIcon-$provider.svg
+      sed -e 's/currentColor/white/g' "$icon" > "$assets/$provider.svg"
+      sed -e 's/currentColor/black/g' -e 's/"white"/"black"/g' "$icon" > "$assets/$provider-light.svg"
+    done
+    cp ${providerIcons}/assets/providers/NOTICE "$assets/provider-icons-NOTICE"
   '';
 
   passthru.runtimePath = lib.makeBinPath [
@@ -202,7 +217,7 @@ stdenvNoCC.mkDerivation {
     libnotify wl-clipboard networkmanager bluez
     # gtk-launch, for the app launcher (shell/services/AppLibrary.qml).
     gtk3
-    wireplumber quickshell udiskie qrencode hyprsunset
+    wireplumber quickshell hyprlock udiskie qrencode hyprsunset
     # inotifywait, for PluginRegistry's watch on ~/.config/omnixy/plugins.
     inotify-tools
     # Every floating terminal goes through xdg-terminal-exec.

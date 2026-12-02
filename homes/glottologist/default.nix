@@ -1,5 +1,6 @@
 {
   pkgs,
+  config,
   lib,
   ...
 }:
@@ -33,6 +34,13 @@ in
   };
 
   home.enableNixpkgsReleaseCheck = false;
+
+  # The graphical shell can start without the API keys exported at shell login.
+  xdg.configFile."omnixy/agents/openrouter.key".source = config.lib.file.mkOutOfStoreSymlink
+    "${homeDirectory}/development/glottologist/.files/secrets/openrouter-api-key.txt";
+  xdg.configFile."omnixy/agents/ollama.key" = lib.mkIf (builtins.pathExists ../../secrets/ollama-api-key.txt) {
+    source = config.lib.file.mkOutOfStoreSymlink "${homeDirectory}/development/glottologist/.files/secrets/ollama-api-key.txt";
+  };
   # Conditional systemd targets based on session
   systemd.user.targets = {
     tray = {

@@ -9,8 +9,7 @@
 # is bounded by what is left of the budget, so the deadline enforces itself
 # rather than depending on an estimate of how long a step ought to take.
 budget_cap_ms=12000
-lock_timeout_ms=1000
-status_timeout_ms=500
+retry_interval_ms=500
 poll_interval=0.1
 
 # logind decides how long a delay inhibitor may hold the machine, and the
@@ -49,38 +48,13 @@ remaining_ms() {
   echo $((deadline_ms - 10#${EPOCHREALTIME//[!0-9]/} / 1000))
 }
 
-# Clamping to what is left as well as to the call's own limit is what lets the
-# loop below stay a plain "while there is time" without predicting step costs.
-lock_ipc() {
-  local limit=$1 remaining seconds
-  shift
-
-  remaining=$(remaining_ms)
-  (( remaining > 0 )) || return 1
-  (( limit < remaining )) || limit=$remaining
-  printf -v seconds '%d.%03d' $((limit / 1000)) $((limit % 1000))
-
-  OMNIXY_SHELL_IPC_TIMEOUT="$seconds" \
-    timeout --kill-after=0.1s "$seconds" omnixy-shell "$@"
-}
-
-# The shell answers refusals on stdout with a zero exit, so the reply is the
-# only way to spot a lock it can never perform. Nothing else needs inspecting:
-# the status poll is what confirms success, and re-requesting is idempotent, so
-# a request that may not have landed costs nothing to repeat.
 request_lock() {
-  case $(lock_ipc "$lock_timeout_ms" lock lock 2>/dev/null) in
-    missing-pam) report_unsecured "no lock screen is configured" ;;
-  esac
+  command -v hyprlock >/dev/null 2>&1 || report_unsecured "hyprlock is not installed"
+  omnixy-system-lock >/dev/null 2>&1 || true
 }
 
-# secure: done. locking: the shell has the request and is working on it, so
-# leave it alone. Anything else, unreadable replies included, means ask again.
-lock_state() {
-  jq -r 'if .secure == true then "secure"
-         elif .requested == true then "locking"
-         else "idle" end' \
-    <<<"$(lock_ipc "$status_timeout_ms" lock status 2>/dev/null)" 2>/dev/null
+is_locked() {
+  pgrep -x hyprlock >/dev/null 2>&1 && omnixy-hyprland-session-locked
 }
 
 sync_clamshell() {
@@ -105,20 +79,24 @@ report_unsecured() {
 }
 
 # Request the lock before touching monitor state, so a stuck Hyprland IPC call
-# cannot consume the window before Quickshell has begun securing the session.
+# cannot consume the window before hyprlock has begun securing the session.
 request_lock
 sync_clamshell
+last_request_ms=$(remaining_ms)
 
 # The trailing sleep can overshoot the deadline by one interval, which is well
 # inside the reserve derive_budget_ms already held back for logind.
 while (( $(remaining_ms) > 0 )); do
-  case $(lock_state) in
-    secure) exit 0 ;;
-    locking) ;;
-    *) request_lock ;;
-  esac
+  if is_locked; then
+    exit 0
+  fi
+
+  if ! pgrep -x hyprlock >/dev/null 2>&1 && (( last_request_ms - $(remaining_ms) >= retry_interval_ms )); then
+    request_lock
+    last_request_ms=$(remaining_ms)
+  fi
 
   sleep "$poll_interval"
 done
 
-report_unsecured "the shell did not secure the session within ${budget_ms}ms"
+report_unsecured "hyprlock did not secure the session within ${budget_ms}ms"

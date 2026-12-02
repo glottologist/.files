@@ -384,6 +384,8 @@ Panel {
   visible: providers.length > 0
   implicitWidth: marks.implicitWidth
   implicitHeight: marks.implicitHeight
+  readonly property real openPanelIndicatorWidth: Math.max(Style.space(10), marks.implicitWidth - Style.spaceReal(12))
+  readonly property real openPanelIndicatorHeight: Math.max(Style.space(10), marks.implicitHeight - Style.spaceReal(12))
 
   onProviderIndexChanged: if (panelFlick) panelFlick.contentY = 0
   onOpenedChanged: if (opened) {
@@ -592,15 +594,14 @@ Panel {
           }
 
           // ---------- Provider switch ----------
-          Row {
+          Grid {
             id: providerSwitch
+            columns: Math.max(1, Math.min(3, root.providers.length))
             visible: root.providers.length > 1
             width: parent.width
             spacing: Style.spacing.md
 
-            readonly property real cellWidth: root.providers.length > 0
-              ? (width - spacing * (root.providers.length - 1)) / root.providers.length
-              : 0
+            readonly property real cellWidth: (width - spacing * (columns - 1)) / columns
 
             Repeater {
               model: root.providers

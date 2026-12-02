@@ -44,3 +44,12 @@ o.window("kitty-dropterm", {
 })
 
 loader.register(classic, { exec_overrides = exec_overrides })
+
+-- Fires even on Hyprland's dead-lockscreen fallback screen (bindl) so a
+-- crashed or stuck lock client can be replaced without switching to a TTY.
+o.bind(
+    "SUPER + ALT + L",
+    "[Session] Recover lockscreen",
+    "bash -c 'pkill -9 -x hyprlock 2>/dev/null || true; exec hyprlock'",
+    { locked = true }
+)

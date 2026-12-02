@@ -65,7 +65,7 @@ Item {
   function launchScreensaver() {
     root.screensaverStartedThisCycle = true
     screensaverLaunchGraceTimer.restart()
-    runProcess(screensaverProcess, "screensaver", "[[ $(omnixy-shell lock isLocked 2>/dev/null) == \"true\" ]] || omnixy-launch-screensaver")
+    runProcess(screensaverProcess, "screensaver", "pgrep -x hyprlock >/dev/null 2>&1 || omnixy-hyprland-session-locked || omnixy-launch-screensaver")
   }
 
   function lockSystem(reason) {
