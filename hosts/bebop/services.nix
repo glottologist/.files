@@ -84,6 +84,7 @@
 in {
   environment.systemPackages = with pkgs; [
     cura-appimage
+    espeak-ng
     gtk-meshtastic-client
     meshcore-cli
     systemdgenie

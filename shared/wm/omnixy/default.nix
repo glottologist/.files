@@ -24,6 +24,9 @@ let
   panelMpv = pkgs.mpv.override { scripts = [ pkgs.mpvScripts.mpris ]; };
 
   meshtasticEnabled = username == "glottologist";
+  # The Dropbox daemon runs only on bebop (hosts/bebop/storage.nix); elsewhere
+  # the bar widget would show a client that is not there.
+  dropboxEnabled = username == "glottologist";
   meshcoreLauncher = pkgs.writeShellScript "omnixy-meshcore" ''
     ${pkgs.meshcore-cli}/bin/meshcli -S
     status=$?
@@ -352,6 +355,8 @@ let
   # and the system readouts, the bottom bar the launcher, workspaces, window
   # title and status cluster. `bar.bottom` is the custom.bar plugin's own key
   # -- the stock bar ignores it, so a shell.json carrying it stays valid.
+  # Widget placement follows bebop's hand-arranged bars (record:
+  # agents/2026-12-03-001).
   barLayout = {
     id = "custom.bar";
     position = "top";
@@ -362,38 +367,47 @@ let
         # Transport for Spotify and every other MPRIS player, over the
         # Goodvibes radio library (record: agents/2026-09-24-001).
         { id = "omnixy.media-radio"; }
+        systemstatsModule
+        # The engine pins the tray to the inner edge of its section whatever
+        # its index, so it is listed there.
         { id = "omnixy.tray"; }
       ];
       center = [
-        systemstatsModule
         # Classic's custom/codexbar; the upstream widget covers the same
         # per-model AI usage and more.
         { id = "omnixy.agents"; }
+      ];
+      right = [
         # Pull requests opened and merged in the last day (record:
         # agents/2026-09-10-003).
         { id = "omnixy.source-control"; }
-      ];
-      right = lib.optional meshtasticEnabled { id = "custom.meshtastic"; } ++ [
+      ]
+      ++ lib.optional meshtasticEnabled { id = "custom.meshtastic"; }
+      ++ [
         { id = "omnixy.keyboard-layout"; }
         { id = "omnixy.weather"; }
         { id = "omnixy.monitor"; }
         { id = "omnixy.network"; }
         { id = "omnixy.audio"; }
         { id = "omnixy.microphone"; }
-      ];
+      ]
+      ++ lib.optional dropboxEnabled { id = "omnixy.dropbox"; };
     };
     bottom = {
       position = "bottom";
       transparent = false;
+      # Inert while the window title sits outside the centre section; it
+      # takes effect again if the title is dragged back there.
       centerAnchor = "omnixy.active-window";
       layout = {
         left = [
           { id = "omnixy.menu"; }
           workspacesModule
         ];
-        center = [ { id = "omnixy.active-window"; } ];
+        center = [ ];
         right = [
           pushoverModule
+          { id = "omnixy.active-window"; }
           # Classic's custom/notification lives here as the shell's own
           # indicator strip, do-not-disturb included.
           { id = "omnixy.indicators"; }
@@ -401,9 +415,11 @@ let
           { id = "omnixy.bluetooth"; }
           # Classic's battery module.
           { id = "omnixy.power"; }
+          # The clock panel's own settings (birth year, world clocks) are
+          # personal and stay in shell.json, out of this public repository.
           {
             id = "omnixy.clock";
-            format = "dddd HH:mm";
+            format = "ddd d MMM h:mm AP";
             formatAlt = "d MMMM 'W'ww yyyy";
           }
         ];
@@ -1050,4 +1066,35 @@ in
       fi
     ''
   );
+
+  # Both bars' placement (barLayout) reaches an existing shell.json once; the
+  # seed covers fresh installs. Each bar's sections and centre anchor become
+  # the placement's. A widget keeps the settings it carries in either bar,
+  # except those the placement sets itself, and a widget the placement does
+  # not name is dropped. Bar position and transparency, which the user drags
+  # and toggles, stay. The file as it stood is kept beside it.
+  home.activation.omnixyBarPlacement =
+    lib.hm.dag.entryAfter [ "omnixyMediaRadioWidget" "omnixyMeshtasticWidget" ]
+      ''
+        cfg="$HOME/.config/omnixy/shell.json"
+        state="''${XDG_STATE_HOME:-$HOME/.local/state}/omnixy"
+        marker="$state/bar-placement-v1"
+        if [ -f "$cfg" ] && [ ! -e "$marker" ]; then
+          cp "$cfg" "$cfg.pre-bar-placement"
+          ${pkgs.jq}/bin/jq --argjson bar ${lib.escapeShellArg (builtins.toJSON barLayout)} '
+            ([.bar.bottom.layout, .bar.layout | objects | .left[]?, .center[]?, .right[]?
+              | objects | select(.id | type == "string") | { key: .id, value: . }]
+             | from_entries) as $have
+            | def place: map_values(map(($have[.id] // {}) + .));
+            .bar.centerAnchor = $bar.centerAnchor
+            | .bar.layout = ($bar.layout | place)
+            | .bar.bottom = ((.bar.bottom // {}) + {
+                centerAnchor: $bar.bottom.centerAnchor,
+                layout: ($bar.bottom.layout | place)
+              })' "$cfg" >"$cfg.bar-placement"
+          mv "$cfg.bar-placement" "$cfg"
+          mkdir -p "$state"
+          touch "$marker"
+        fi
+      '';
 }
