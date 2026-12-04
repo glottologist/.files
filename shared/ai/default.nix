@@ -97,6 +97,7 @@ let
         "anthropic/claude-opus-4-7:high"
         "llamacpp/minimax-m2.7:high"
         "ollama/qwen3.8:27b"
+        "ollama/qwen4:35b-a3b"
       ] ++ lib.optionals (ollama_api_key != "") [
         # https://ollama.com/v1 ids. No :cloud suffix. The local tags 401:
         # the daemon ignores the client bearer and has no key of its own.
@@ -117,6 +118,7 @@ let
         "openrouter-picks/tencent/hy4-flash"
         "openrouter-picks/qwen/qwen4-max"
         "openrouter-picks/qwen/qwen3.5-397b-a17b"
+        "openrouter-picks/amazon/ergo-1.0"
       ];
     }
   );
@@ -1292,6 +1294,9 @@ in
                 "qwen3.8:27b" = {
                   name = "Qwen 3.8 27B";
                 };
+                "qwen4:35b-a3b" = {
+                  name = "Qwen4 35B A3B";
+                };
               };
             };
             colibri = {
@@ -1358,10 +1363,11 @@ in
             # matches a pattern against model ids before it splits a trailing
             # colon off as a thinking level, so the tag survives intact.
             #
-            # Qwen 3.8 ships a vision projector, hence the image input, and
-            # ollama parses its thinking server-side, hence `reasoning`.
+            # Both Qwen models ship a vision projector, hence the image input,
+            # and ollama parses their thinking server-side, hence `reasoning`.
             # contextWindow tracks OLLAMA_CONTEXT_LENGTH on the unit, not the
-            # model's native 262144.
+            # native 262144 of Qwen 3.8 or 1048576 of Qwen4. Qwen4 answers
+            # only once the unit runs ollama 0.40.21 or later.
             #
             # Cloud models are the ollama-cloud provider below. The local daemon
             # ignores the client bearer, so a :cloud tag from this provider 401s.
@@ -1373,6 +1379,16 @@ in
                 {
                   id = "qwen3.8:27b";
                   name = "Qwen 3.8 27B (ollama local)";
+                  reasoning = true;
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  contextWindow = 65536;
+                }
+                {
+                  id = "qwen4:35b-a3b";
+                  name = "Qwen4 35B A3B (ollama local)";
                   reasoning = true;
                   input = [
                     "text"
@@ -1571,6 +1587,19 @@ in
                     input = 0.5;
                     output = 3.6;
                     cacheRead = 0.3;
+                    cacheWrite = 0.0;
+                  };
+                }
+                {
+                  id = "amazon/ergo-1.0";
+                  name = "Ergo 1.0 (OpenRouter)";
+                  reasoning = true;
+                  input = [ "text" ];
+                  contextWindow = 1048576;
+                  cost = {
+                    input = 1.0;
+                    output = 3.0;
+                    cacheRead = 0.03;
                     cacheWrite = 0.0;
                   };
                 }

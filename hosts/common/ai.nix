@@ -22,8 +22,14 @@ in
     # weights); pull registers the tag. kimi-k3.1-pro is 2.8T parameters,
     # glm-5.3 is 753B, deepseek-v4.1-flash is 763B, hy4 is 774B. Only bebop
     # imports this file.
+    #
+    # qwen4:35b-a3b is 36.1 GB of Q4_K_M weights plus a 903 MB vision
+    # projector, and its manifest requires ollama 0.40.21. Until nixpkgs ships
+    # that, its pull fails and the loader unit retries with backoff up to
+    # every two hours; the other models are unaffected.
     loadModels = [
       "qwen3.8:27b"
+      "qwen4:35b-a3b"
       "kimi-k3.1-pro:cloud"
       "glm-5.3:cloud"
       "deepseek-v4.1-flash:cloud"
@@ -35,6 +41,9 @@ in
   # architecture puts a full attention layer every fourth block, so only 16 of
   # the 65 blocks hold a cache, at 4 KV heads and 256-wide keys and values.
   # Against 16.8 GB of weights that is ~21 GB of the 93 GiB shared with the APU.
+  # qwen4:35b-a3b has the same one-in-four layout but only 11 of its 41 blocks
+  # hold a cache, at 2 KV heads, so 65536 costs it at most ~1.4 GiB in f16:
+  # ~38 GB with its 37 GB of weights.
   systemd.services.ollama.serviceConfig = {
     Environment = [
       "OLLAMA_HOST=0.0.0.0:11434"
