@@ -30,11 +30,50 @@ local function binding_key(modifiers, key)
     return table.concat(parts, " + ")
 end
 
+-- Floats every visible window on the active workspace, or tiles them all again
+-- when none is tiled. It stands in for `workspaceopt allfloat`, which Hyprland
+-- 0.55 deprecated; unlike that option, windows opened afterwards still tile.
+-- The hyprlang session runs the toggle-all-floating script instead.
+local function toggle_all_floating()
+    local workspace = hl.get_active_workspace()
+    if not workspace then return end
+
+    local windows = {}
+    for _, window in ipairs(hl.get_workspace_windows(workspace)) do
+        if not window.hidden then windows[#windows + 1] = window end
+    end
+
+    local action = "disable"
+    for _, window in ipairs(windows) do
+        if not window.floating then
+            action = "enable"
+            break
+        end
+    end
+
+    for _, window in ipairs(windows) do
+        hl.dispatch(hl.dsp.window.float({ action = action, window = window }))
+    end
+end
+
+-- Catalog commands that every Lua session runs as Lua rather than as a
+-- process. A profile's exec_overrides still take precedence.
+local builtin_exec = {
+    ["toggle-all-floating"] = function() return toggle_all_floating end,
+}
+
 local function action_for(dispatcher, argument, exec_overrides)
     if dispatcher == "exec" then
-        local override = exec_overrides[argument]
+        local override = exec_overrides[argument] or builtin_exec[argument]
         if override then return override() end
         return hl.dsp.exec_cmd(argument)
+    elseif dispatcher == "togglegroup" then
+        return hl.dsp.group.toggle()
+    elseif dispatcher == "moveoutofgroup" then
+        return hl.dsp.window.move({ out_of_group = true })
+    elseif dispatcher == "changegroupactive" then
+        if argument == "b" then return hl.dsp.group.prev() end
+        return hl.dsp.group.next()
     elseif dispatcher == "killactive" then
         return hl.dsp.window.close()
     elseif dispatcher == "pseudo" then

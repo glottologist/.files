@@ -152,7 +152,16 @@ in
     (binding "Windows" "Toggle split" "$modifier SHIFT,I,layoutmsg,togglesplit")
     (binding "Windows" "Fullscreen" "$modifier,F,fullscreen,")
     (binding "Windows" "Toggle floating" "$modifier SHIFT,F,togglefloating,")
-    (binding "Windows" "Toggle all floating" "$modifier ALT,F,workspaceopt, allfloat")
+    # Hyprland 0.55 deprecated `workspaceopt allfloat`. The Lua sessions map
+    # this command to a function in binding-loader.lua; the hyprlang session
+    # runs the script of the same name from ../scripts.
+    (binding "Windows" "Toggle all floating" "$modifier ALT,F,exec,toggle-all-floating")
+    # A group shows its windows as tabs in one tile. Windows opened while a
+    # group has focus join it, as group:auto_group is on.
+    (binding "Windows" "Toggle tabbed group" "$modifier SHIFT,G,togglegroup,")
+    (binding "Windows" "Move window out of group" "$modifier CONTROL,G,moveoutofgroup,")
+    (binding "Windows" "Next tab in group" "$modifier,Tab,changegroupactive,f")
+    (binding "Windows" "Previous tab in group" "$modifier SHIFT,Tab,changegroupactive,b")
     (binding "Session" "Exit Hyprland" "$modifier SHIFT,C,exit,")
   ]
   ++ moveWindowBindings

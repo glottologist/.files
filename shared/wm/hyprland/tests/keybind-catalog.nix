@@ -51,7 +51,7 @@ let
   ) catalog.bind;
   hasBinding = value: builtins.any (record: record.binding == value) records;
 in
-assert builtins.length catalog.bind == 131;
+assert builtins.length catalog.bind == 135;
 assert builtins.length catalog.bindm == 2;
 assert builtins.all hasMetadata records;
 assert oneGroupPerChord;
@@ -76,4 +76,10 @@ assert
 assert builtins.length workspaceRecords == 44;
 assert hasBinding ",XF86AudioPlay, exec, playerctl play-pause";
 assert hasBinding "$modifier, mouse:272, movewindow";
+assert hasBinding "$modifier ALT,F,exec,toggle-all-floating";
+assert !(builtins.any (record: builtins.match ".*workspaceopt.*" record.binding != null) records);
+assert hasBinding "$modifier SHIFT,G,togglegroup,";
+assert hasBinding "$modifier CONTROL,G,moveoutofgroup,";
+assert hasBinding "$modifier,Tab,changegroupactive,f";
+assert hasBinding "$modifier SHIFT,Tab,changegroupactive,b";
 "ok"

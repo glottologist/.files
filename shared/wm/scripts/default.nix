@@ -21,5 +21,6 @@
     (import ./reminder.nix {inherit pkgs;})
     (import ./omarchy-menu.nix {inherit pkgs;})
     (import ./default-agent.nix {inherit pkgs;})
+    (import ./toggle-all-floating.nix {inherit pkgs;})
   ];
 }
