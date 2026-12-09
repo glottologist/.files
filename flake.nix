@@ -78,6 +78,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     brickborrow-watch.url = "github:glottologist/brickborrow-watch";
+    shopix = {
+      url = "github:glottologist/shopix";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
   };
 
   outputs =
@@ -158,6 +162,7 @@
               ;
             colibri = inputs.colibri.packages.${system}.default;
             brickborrow-watch = inputs.brickborrow-watch.packages.${system}.default;
+            shopix = inputs.shopix.packages.${system}.default;
             codexbar = final.callPackage ./shared/wm/waybar/codexbar-cli.nix { };
             # NymVPN is not in nixpkgs; pkgs.nym is the mixnet tooling, which
             # is a different thing. See shared/network/nym-vpn-core.nix.
@@ -403,6 +408,7 @@
           modules = [
             stylix.nixosModules.stylix
             inputs.bootvine.nixosModules.default
+            inputs.shopix.nixosModules.default
             ./hosts/bebop/configuration.nix
           ];
         };

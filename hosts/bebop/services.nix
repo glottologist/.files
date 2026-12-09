@@ -6,6 +6,8 @@
   inherit (import ./variables.nix) username;
   syncthingSecrets = import ../../secrets/syncthing.nix;
   hosts = import ../../secrets/hosts.nix;
+  shopixConfig = import ../../secrets/shopix.nix;
+  shopixToml = (pkgs.formats.toml {}).generate "shopix.toml" shopixConfig.settings;
 
   # Both Hyprland configurations live in ~/.config/hypr; Hyprland prefers
   # hyprland.lua when run bare, so each session names its file explicitly.
@@ -82,11 +84,14 @@
       done
     '';
 in {
+  environment.etc."shopix/shopix.toml".source = shopixToml;
+
   environment.systemPackages = with pkgs; [
     cura-appimage
     espeak-ng
     gtk-meshtastic-client
     meshcore-cli
+    shopix
     systemdgenie
     systemctl-tui
   ];
@@ -94,6 +99,11 @@ in {
     chrony = {
       enable = true;
       extraConfig = "makestep 1 -1";
+    };
+    shopix = {
+      enable = true;
+      inherit (shopixConfig) schedule randomizedDelaySec;
+      configFile = shopixToml;
     };
     syncthing = {
       enable = true;
