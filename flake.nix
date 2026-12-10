@@ -55,8 +55,18 @@
       url = "github:caelestia-dots/caelestia";
       flake = false;
     };
-    ennio.url = "github:glottologist/ennio";
-    nix-everywhere.url = "github:glottologist/nix-everywhere";
+    rust-overlay = {
+      url = "github:oxalica/rust-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    ennio = {
+      url = "github:glottologist/ennio";
+      inputs.rust-overlay.follows = "rust-overlay";
+    };
+    nix-everywhere = {
+      url = "github:glottologist/nix-everywhere";
+      inputs.rust-overlay.follows = "rust-overlay";
+    };
     ccstatusline.url = "github:glottologist/ccstatusline-flake";
     foundry = {
       url = "github:shazow/foundry.nix";

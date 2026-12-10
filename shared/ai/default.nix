@@ -1263,9 +1263,24 @@ in
         (lib.lowPrio sox)
       ])
       ++ lib.optionals installForge [
-        # onig_sys looks up system oniguruma via pkg-config on nixpkgs 26.11.
-        (forgecode.packages.${system}.default.overrideAttrs (old: {
-          buildInputs = (old.buildInputs or [ ]) ++ [ pkgs.oniguruma ];
+        # Replace upstream buildInputs to add oniguruma (for onig_sys) without
+        # forcing upstream's deprecated pkgs.stdenv.isLinux / isDarwin lookups.
+        (forgecode.packages.${system}.default.overrideAttrs (_: {
+          buildInputs =
+            [ pkgs.sqlite ]
+            ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+              pkgs.libxkbcommon
+              pkgs.libx11
+              pkgs.libxext
+              pkgs.libxfixes
+              pkgs.libxcb
+              pkgs.wayland
+            ]
+            ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
+              pkgs.libiconv
+              pkgs.apple-sdk
+            ]
+            ++ [ pkgs.oniguruma ];
         }))
       ]
       ++ lib.optionals installEnnio [
