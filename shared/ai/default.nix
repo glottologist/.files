@@ -101,7 +101,12 @@ let
       ] ++ lib.optionals (ollama_api_key != "") [
         # https://ollama.com/v1 ids. No :cloud suffix. The local tags 401:
         # the daemon ignores the client bearer and has no key of its own.
+        "ollama-cloud/glm-5.4"
+        "ollama-cloud/ergo"
         "ollama-cloud/hy4"
+        "ollama-cloud/inkling-2-small"
+        "ollama-cloud/kimi-k3.1-pro"
+        "ollama-cloud/minimax-m3.1-flash"
         "ollama-cloud/deepseek-v4.1-flash"
         "ollama-cloud/glm-5.3"
       ] ++ lib.optionals (config.home.username == "glottologist") [
@@ -1613,6 +1618,35 @@ in
               apiKey = ollamaCloudApiKey;
               models = [
                 {
+                  id = "glm-5.4";
+                  name = "GLM-5.4 (Ollama Cloud)";
+                  reasoning = true;
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  contextWindow = 1048576;
+                  cost = {
+                    input = 1.40;
+                    output = 4.40;
+                    cacheRead = 0.26;
+                    cacheWrite = 0.0;
+                  };
+                }
+                {
+                  id = "ergo";
+                  name = "Ergo (Ollama Cloud)";
+                  reasoning = true;
+                  input = [ "text" ];
+                  contextWindow = 1048576;
+                  cost = {
+                    input = 1.10;
+                    output = 3.30;
+                    cacheRead = 0.033;
+                    cacheWrite = 0.0;
+                  };
+                }
+                {
                   id = "hy4";
                   name = "Hy4 (Ollama Cloud)";
                   reasoning = true;
@@ -1627,6 +1661,54 @@ in
                     input = 0.834;
                     output = 2.501;
                     cacheRead = 0.042;
+                    cacheWrite = 0.0;
+                  };
+                }
+                {
+                  id = "inkling-2-small";
+                  name = "Inkling 2 Small (Ollama Cloud)";
+                  reasoning = true;
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  contextWindow = 1048576;
+                  cost = {
+                    input = 0.30;
+                    output = 1.00;
+                    cacheRead = 0.03;
+                    cacheWrite = 0.0;
+                  };
+                }
+                {
+                  id = "kimi-k3.1-pro";
+                  name = "Kimi K3.1 Pro (Ollama Cloud)";
+                  reasoning = true;
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  contextWindow = 1048576;
+                  cost = {
+                    input = 2.00;
+                    output = 10.00;
+                    cacheRead = 0.20;
+                    cacheWrite = 0.0;
+                  };
+                }
+                {
+                  id = "minimax-m3.1-flash";
+                  name = "MiniMax M3.1 Flash (Ollama Cloud)";
+                  reasoning = true;
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  contextWindow = 1000000;
+                  cost = {
+                    input = 0.15;
+                    output = 0.60;
+                    cacheRead = 0.015;
                     cacheWrite = 0.0;
                   };
                 }
