@@ -3,7 +3,6 @@
   lib,
   pkgs,
   modulesPath,
-  btKernelPackages,
   ...
 }: {
   imports = [
@@ -27,21 +26,13 @@
     };
     consoleLogLevel = 0;
     initrd = {
-      verbose = false;
       availableKernelModules = ["nvme" "xhci_pci" "thunderbolt" "usb_storage" "usbhid" "sd_mod"];
       kernelModules = [];
       luks.devices."luks-82f26c36-a2bc-41a5-872c-20121af02fd2".device = "/dev/disk/by-uuid/82f26c36-a2bc-41a5-872c-20121af02fd2";
 
     };
     kernelModules = ["kvm-amd" "v4l2loopback" "mt7921e"];
-    # MT7922 Bluetooth regression: a btmtk change after Linux 7.0.3 breaks
-    # the WMT firmware handshake ("hci0: Failed to send wmt func ctrl -22")
-    # and the controller never initialises. Verified: 7.0.3 works, while
-    # 6.18.32 and 7.0.9 both fail (the bad commit is in 6.18-stable too).
-    # USB autosuspend was ruled out by direct test. Pinned to 7.0.3 — the
-    # last proven-good kernel — via the nixpkgs-bt-kernel flake input;
-    # revert to pkgs.linuxPackages_latest once fixed upstream.
-    kernelPackages = btKernelPackages;
+    kernelPackages = pkgs.linuxPackages_latest;
     extraModprobeConfig = ''
       # Fix MediaTek MT7925e wifi disconnection issues
       options mt7925e disable_aspm=1

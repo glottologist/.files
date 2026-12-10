@@ -126,7 +126,8 @@
     fzf = {
       # A command line fuzzy finder
       enable = true;
-      #enableFishIntegration = true;
+      # Atuin owns Ctrl-R across fish/bash/zsh.
+      historyWidget.command = "";
     };
     htop = {
       enable = true; # Command line system monitor

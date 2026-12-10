@@ -5,19 +5,13 @@
 
   inputs = {
     nvf.url = "github:notashelf/nvf";
-    stylix.url = "github:danth/stylix/release-26.05";
-    bootvine = {
-      url = "https://codeberg.org/wvhulle/bootvine/archive/61869df79775d07568d3cd4fff820a7890f57142.tar.gz";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    nixpkgs.url = "github:glottologist/nixpkgs/release-26.05";
-    # Pinned revision packaging Linux 7.0.3 — see hosts/bebop/boot.nix.
-    nixpkgs-bt-kernel.url = "github:glottologist/nixpkgs/bafb2e8dcc6f2b77a011a13162b478b1074fc575";
+    stylix.url = "github:danth/stylix/release-26.11";
+    nixpkgs.url = "github:glottologist/nixpkgs/release-26.11";
     nvim-flake.url = "github:glottologist/nvim-flake";
     neovim-flake.url = "github:glottologist/neovim-flake";
     certora-prover-flake.url = "github:glottologist/certora-prover-flake";
     home-manager = {
-      url = "github:glottologist/home-manager/release-26.05";
+      url = "github:glottologist/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     claude-code-nix.url = "github:sadjow/claude-code-nix";
@@ -141,10 +135,11 @@
             "python3.12-vllm-0.11.2"
             "python3.12-pypdf2-3.0.1"
             "pnpm-10.29.2"
-            "ventoy-1.1.12"
+            "ventoy-1.1.18"
             "tmate-unstable-2022-08-07"
             "electron-39.8.10"
-            "keybase-gui-6.5.1"
+            "keybase-gui-6.6.3"
+            "dsniff-2.4b1"
           ];
         };
         overlays = [
@@ -153,6 +148,8 @@
               # release-26.05 throws on `brave` (2026-11-03): no committer
               # left to land security updates. Unstable still builds it.
               brave
+              # release-26.11 pins 3.14.30819 whose upstream tarball 404s.
+              devin-desktop
               meshcore-cli
               ollama
               ollama-cuda
@@ -227,6 +224,10 @@
                   doCheck = false;
                 });
                 commitizen = pyprev.commitizen.overridePythonAttrs (_: {
+                  doCheck = false;
+                });
+                # 26.11 NumPy 2.5/Qt regression in test_arrayToQPath (8/1071 tests fail).
+                pyqtgraph = pyprev.pyqtgraph.overridePythonAttrs (_: {
                   doCheck = false;
                 });
                 # wapiti-arsenic only imports packaging.version; its <26 cap
@@ -396,18 +397,9 @@
           inherit system;
           specialArgs = {
             username = "glottologist";
-            # Linux 7.0.3 kernel, pinned for the MT7922 Bluetooth regression.
-            btKernelPackages =
-              (import inputs.nixpkgs-bt-kernel {
-                inherit system;
-                config = {
-                  allowUnfree = true;
-                };
-              }).linuxPackages_latest;
           };
           modules = [
             stylix.nixosModules.stylix
-            inputs.bootvine.nixosModules.default
             inputs.shopix.nixosModules.default
             ./hosts/bebop/configuration.nix
           ];

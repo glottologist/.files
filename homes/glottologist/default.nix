@@ -137,6 +137,7 @@ in
       OPENROUTER_API_KEY = openrouter_api_key;
     };
     pointerCursor = {
+      enable = true;
       gtk.enable = true;
       package = pkgs.bibata-cursors;
       name = "Bibata-Modern-Ice";

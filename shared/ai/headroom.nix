@@ -66,7 +66,12 @@ buildPythonApplication rec {
     httpx
   ];
 
-  makeWrapperArgs = ["--prefix PATH : ${lib.makeBinPath [ast-grep]}"];
+  makeWrapperArgs = [
+    "--prefix"
+    "PATH"
+    ":"
+    (lib.makeBinPath [ ast-grep ])
+  ];
 
   pythonImportsCheck = ["headroom"];
 

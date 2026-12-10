@@ -103,6 +103,7 @@ in {
       XAI_API_KEY = grok_api_key;
     };
     pointerCursor = {
+      enable = true;
       gtk.enable = true;
       package = pkgs.bibata-cursors;
       name = "Bibata-Modern-Ice";

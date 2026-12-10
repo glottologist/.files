@@ -19,7 +19,7 @@ in
   home.packages = with pkgs; [
     devbox # Dev envs
     difftastic # A syntax-aware diff
-    earthly # Build automation for the container era
+    earthbuild # Community fork of Earthly (build automation)
     exercism # A Go based command line tool for exercism.io
     git-filter-repo # Rewrite git repository history
 
@@ -40,12 +40,12 @@ in
     poedit # Cross-platform gettext catalogs (.po files) editor
     remarshal # Convert between TOML, YAML and JSON
     screenkey # A screencast tool to display your keys inspired by Screenflick
-    silver-searcher # Ack like searcher focused on code
+    silver-searcher-ng # Ack like searcher focused on code
     universal-ctags # A maintained ctags implementation
     usbutils # USb Utlities
     wakatime-cli # Wakatime dev stats command line
     watchexec # Universal watcher
-    windsurf # Agentic IDE powered by AI Flow paradigm
+    devin-desktop # Agentic IDE (rebranded from Windsurf)
     lftp # File transfer program supporting a number of network protocols
     filezilla # Graphical FTP, FTPS and SFTP client
   ];

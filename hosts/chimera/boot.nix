@@ -24,7 +24,6 @@
     };
 
     initrd = {
-      verbose = false;
       # The root is a plain ext4 partition on the internal NVMe, so the initrd
       # needs only the controllers that reach it. Thunderbolt and the USB
       # modules are here because the Pocket 3 boots from external media often
@@ -37,7 +36,6 @@
         "usbhid"
         "sd_mod"
       ];
-      systemd.enable = true;
     };
 
     # Hibernation resumes from the swap partition that the in-place install

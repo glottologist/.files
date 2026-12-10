@@ -1,6 +1,6 @@
 {pkgs, ...}: {
   home.packages = with pkgs; [
-    elixir
+    beamPackages.elixir
     # elixir-ls removed - installs LICENSE/CHANGELOG.md to root causing conflicts
     # Use editor's LSP manager (mason.nvim, vscode extension) instead
     erlfmt

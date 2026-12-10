@@ -1262,7 +1262,12 @@ in
         llm-agents-nix.packages.${system}.chatgpt
         (lib.lowPrio sox)
       ])
-      ++ lib.optionals installForge [ forgecode.packages.${system}.default ]
+      ++ lib.optionals installForge [
+        # onig_sys looks up system oniguruma via pkg-config on nixpkgs 26.11.
+        (forgecode.packages.${system}.default.overrideAttrs (old: {
+          buildInputs = (old.buildInputs or [ ]) ++ [ pkgs.oniguruma ];
+        }))
+      ]
       ++ lib.optionals installEnnio [
         ennio.packages.${system}.ennio
         # crane's buildPackage runs cargo test in a sandbox with no git or tmux,

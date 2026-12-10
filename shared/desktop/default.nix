@@ -8,7 +8,6 @@
     wpaperd
     swaybg
     hyprpaper
-    fondo
     mpvpaper
   ];
 }
