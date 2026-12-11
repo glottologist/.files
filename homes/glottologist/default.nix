@@ -33,6 +33,14 @@ in
     enable = true;
   };
 
+  programs.rex = {
+    enable = true;
+    # ~/.ssh/config is managed outside Home Manager; hosts/bebop/services.nix
+    # installs the system-wide ssh guard in /etc/ssh/ssh_config instead.
+    sshGuard = false;
+  };
+  services.rex.enable = true;
+
   home.enableNixpkgsReleaseCheck = false;
 
   # The graphical shell can start without the API keys exported at shell login.

@@ -86,6 +86,10 @@
       url = "github:glottologist/shopix";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -172,6 +176,7 @@
             colibri = inputs.colibri.packages.${system}.default;
             brickborrow-watch = inputs.brickborrow-watch.packages.${system}.default;
             shopix = inputs.shopix.packages.${system}.default;
+            rex = inputs.rex.packages.${system}.rex;
             codexbar = final.callPackage ./shared/wm/waybar/codexbar-cli.nix { };
             # NymVPN is not in nixpkgs; pkgs.nym is the mixnet tooling, which
             # is a different thing. See shared/network/nym-vpn-core.nix.
@@ -295,6 +300,7 @@
             }
             stylix.homeModules.stylix
             caelestia-shell.homeManagerModules.default
+            inputs.rex.homeManagerModules.default
             ./homes/glottologist
           ];
         };

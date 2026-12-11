@@ -92,6 +92,7 @@ in {
     espeak-ng
     gtk-meshtastic-client
     meshcore-cli
+    rex
     shopix
     systemdgenie
     systemctl-tui
@@ -276,6 +277,9 @@ in {
       };
     };
   };
+  programs.ssh.extraConfig = ''
+    Include ${pkgs.rex}/share/rex/ssh_config.d/50-rex.conf
+  '';
   systemd.services = {
     flatpak-repo = {
       wantedBy = ["multi-user.target"];
