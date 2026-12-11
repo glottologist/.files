@@ -30,9 +30,6 @@ in {
         Requires = ["graphical-session-pre.target"];
       };
     };
-    hyprland-session.Unit.Wants = [
-      "xdg-desktop-autostart.target"
-    ];
   };
 
   qt.platformTheme = "gtk2";

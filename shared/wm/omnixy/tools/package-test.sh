@@ -44,4 +44,8 @@ grep -q 'exec_cmd("hyprlock")' "$out/bin/omnixy-system-lock" || fail "omnixy-sys
 grep -q -- '--recover' "$out/bin/omnixy-system-lock" || fail "omnixy-system-lock lacks --recover"
 grep -q 'pgrep -x hyprlock' "$out/bin/omnixy-system-sleep-lock" || fail "omnixy-system-sleep-lock does not check hyprlock"
 grep -q 'pgrep -x hyprlock' "$out/shell/plugins/services/idle/Service.qml" || fail "idle service still queries shell lock"
+[ -f "$out/shell/Commons/Colors.qml" ] || fail "Colors.qml missing"
+[ ! -e "$out/shell/Commons/Color.qml" ] || fail "Color.qml still present"
+grep -q 'singleton Colors 1.0 Colors.qml' "$out/shell/Commons/qmldir" || fail "qmldir does not export Colors"
+grep -rnE '(^|[^.[:alnum:]_])Color\.' "$out/shell" --include='*.qml' && fail "unrenamed Color. reference survived in shell QML"
 echo PASS

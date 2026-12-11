@@ -24,9 +24,6 @@ in {
     ydotool
     hyprpolkitagent
   ];
-  systemd.user.targets.hyprland-session.Unit.Wants = [
-    "xdg-desktop-autostart.target"
-  ];
   # Place Files Inside Home Directory
   home.file = {
     "Pictures/Wallpapers" = {
@@ -48,11 +45,11 @@ in {
     # below is hyprlang syntax (monitor=, #comments), invalid as Lua. Pin to
     # the pre-26.05 generator so hyprland.conf is written as before.
     configType = "hyprlang";
-    systemd = {
-      enable = true;
-      enableXdgAutostart = true;
-      variables = ["--all"];
-    };
+    # Hyprland 0.57+ unconditionally starts hyprland-session.target on every
+    # launch (including Omnixy and Caelestia). Disable Home Manager's built-in
+    # hyprland-session.target wiring and start hyprland-classic-session.target
+    # from hyprland.conf instead so the classic stack stays isolated.
+    systemd.enable = false;
     xwayland = {
       enable = true;
     };
@@ -65,6 +62,7 @@ in {
       "$modifier" = "SUPER";
 
       exec-once = [
+        "${pkgs.dbus}/bin/dbus-update-activation-environment --systemd --all && systemctl --user stop hyprland-classic-session.target && systemctl --user start hyprland-classic-session.target"
         "wl-paste --type text --watch cliphist store # Stores only text data"
         "wl-paste --type image --watch cliphist store # Stores only image data"
         "dbus-update-activation-environment --all --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP"
@@ -76,6 +74,10 @@ in {
         "nm-applet --indicator"
         "pypr &"
         "sleep 2 && wallsetter &"
+      ];
+
+      exec-shutdown = [
+        "systemctl --user stop hyprland-classic-session.target"
       ];
 
       input = {

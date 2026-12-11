@@ -8,7 +8,7 @@ Panel {
   moduleName: "custom.meshtastic"
   ipcTarget: "custom.meshtastic"
 
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
+  readonly property color foreground: bar ? bar.foreground : Colors.foreground
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
   readonly property string icon: "󰐻"
   readonly property var clients: [

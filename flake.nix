@@ -163,10 +163,12 @@
               meshcore-cli
               ollama
               ollama-cuda
-              ollama-rocm
               ollama-vulkan
               pi-coding-agent
               ;
+            # Upstream prebuilt ROCm release; nixos-unstable is still on 0.40.19
+            # while qwen4:35b-a3b requires >= 0.40.21.
+            ollama-rocm = final.callPackage ./shared/ai/ollama-rocm.nix { };
             colibri = inputs.colibri.packages.${system}.default;
             brickborrow-watch = inputs.brickborrow-watch.packages.${system}.default;
             shopix = inputs.shopix.packages.${system}.default;

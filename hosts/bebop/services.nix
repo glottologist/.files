@@ -20,24 +20,25 @@
     '';
   # The Omnixy session needs OMNIXY_PATH before Hyprland parses its Lua, and
   # the quickshell process and every omnixy-* script inherit the PATH. dunst
-  # is Type=dbus on org.freedesktop.Notifications: the first notification
-  # of a session would bus-activate it ahead of the shell's own notification
-  # server, so it is masked for the life of this session and released after.
+  # is Type=dbus on org.freedesktop.Notifications: exporting OMNIXY_PATH into
+  # the user manager ahead of Hyprland triggers dunst.service's
+  # ConditionEnvironment=!OMNIXY_PATH so it cannot bus-activate ahead of the
+  # shell's own notification server.
   omnixySession =
     pkgs.writeShellScript "hyprland-omnixy-session" ''
       export OMNIXY_PATH="${pkgs.omnixy-desktop}"
       export PATH="${pkgs.omnixy-desktop}/bin:${pkgs.omnixy-desktop.runtimePath}:$PATH"
-      # A runtime mask stops nothing already running (classic → Omnixy in
-      # one user session), so stop first. session.lua starts
-      # omnixy-session.target and nothing else stops it; its PartOf
-      # services would otherwise outlive this session.
+      # Stop any already-running dunst (classic -> Omnixy in one user session).
+      # session.lua starts omnixy-session.target and Hyprland 0.57+ starts
+      # hyprland-session.target; tear both down on exit so session services do
+      # not outlive this session.
       release() {
-        systemctl --user stop omnixy-session.target 2>/dev/null || true
-        systemctl --user unmask --runtime dunst.service 2>/dev/null || true
+        systemctl --user stop omnixy-session.target hyprland-session.target 2>/dev/null || true
+        systemctl --user unset-environment OMNIXY_PATH 2>/dev/null || true
       }
       trap release EXIT INT TERM
+      systemctl --user set-environment OMNIXY_PATH="$OMNIXY_PATH" 2>/dev/null || true
       systemctl --user stop dunst.service 2>/dev/null || true
-      systemctl --user mask --runtime dunst.service 2>/dev/null || true
       export HYPRLAND_CONFIG="$HOME/.config/hypr/omnixy.lua"
       ${config.programs.hyprland.package}/bin/Hyprland
     '';

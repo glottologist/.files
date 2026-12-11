@@ -201,6 +201,21 @@ stdenvNoCC.mkDerivation {
     # plugin reloads cannot orphan the lock; remove the shell lock plugin so
     # its stranded-lock loop never races hyprlock.
     rm -rf $out/shell/plugins/lock
+    # Qt 6.12 added QtQuick/Color 6.12 (QQuickColor), which shadows
+    # qs.Commons's Color singleton whenever QtQuick is imported and leaves
+    # every Color.* binding undefined. Rename the shell singleton to Colors.
+    mv $out/shell/Commons/Color.qml $out/shell/Commons/Colors.qml
+    substituteInPlace $out/shell/Commons/qmldir \
+      --replace-fail "singleton Color 1.0 Color.qml" "singleton Colors 1.0 Colors.qml"
+    ${python3}/bin/python3 - "$out/shell" <<'PY'
+    import pathlib, re, sys
+    pattern = re.compile(r"(?<![.\w])Color\.")
+    for path in pathlib.Path(sys.argv[1]).rglob("*.qml"):
+        text = path.read_text(encoding="utf-8")
+        updated = pattern.sub("Colors.", text)
+        if updated != text:
+            path.write_text(updated, encoding="utf-8")
+    PY
     patchShebangs $out/bin
     assets=$out/shell/plugins/agents/assets
     for provider in antigravity openrouter ollama; do

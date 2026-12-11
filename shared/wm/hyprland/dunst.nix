@@ -13,6 +13,12 @@
     base0A
     ;
 in {
+  # Home Manager installs dunst.service under ~/.config/systemd/user, which
+  # outranks runtime masks in /run/user/$UID/systemd/user. Gate on OMNIXY_PATH
+  # being absent so D-Bus activation cannot start dunst ahead of Quickshell in
+  # an Omnixy session.
+  systemd.user.services.dunst.Unit.ConditionEnvironment = "!OMNIXY_PATH";
+
   services.dunst = {
     enable = true;
 

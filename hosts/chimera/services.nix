@@ -22,20 +22,21 @@ let
 
   # The Omnixy session needs OMNIXY_PATH before Hyprland parses its Lua, and
   # the quickshell process and every omnixy-* script inherit the PATH. dunst
-  # is Type=dbus on org.freedesktop.Notifications: the first notification
-  # of a session would bus-activate it ahead of the shell's own notification
-  # server, so it is masked for the life of this session and released after.
+  # is Type=dbus on org.freedesktop.Notifications: exporting OMNIXY_PATH into
+  # the user manager ahead of Hyprland triggers dunst.service's
+  # ConditionEnvironment=!OMNIXY_PATH so it cannot bus-activate ahead of the
+  # shell's own notification server.
   # This is the same wrapper as Bebop's in hosts/bebop/services.nix.
   omnixySession = pkgs.writeShellScript "hyprland-omnixy-session" ''
     export OMNIXY_PATH="${pkgs.omnixy-desktop}"
     export PATH="${pkgs.omnixy-desktop}/bin:${pkgs.omnixy-desktop.runtimePath}:$PATH"
     release() {
-      systemctl --user stop omnixy-session.target 2>/dev/null || true
-      systemctl --user unmask --runtime dunst.service 2>/dev/null || true
+      systemctl --user stop omnixy-session.target hyprland-session.target 2>/dev/null || true
+      systemctl --user unset-environment OMNIXY_PATH 2>/dev/null || true
     }
     trap release EXIT INT TERM
+    systemctl --user set-environment OMNIXY_PATH="$OMNIXY_PATH" 2>/dev/null || true
     systemctl --user stop dunst.service 2>/dev/null || true
-    systemctl --user mask --runtime dunst.service 2>/dev/null || true
     ${config.programs.hyprland.package}/bin/Hyprland --config "$HOME/.config/hypr/omnixy.lua"
   '';
 
