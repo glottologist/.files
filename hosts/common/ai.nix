@@ -48,6 +48,9 @@ in
     Environment = [
       "OLLAMA_HOST=0.0.0.0:11434"
       "OLLAMA_CONTEXT_LENGTH=65536"
+      # Bebop's Radeon 890M (gfx1150) shares the 93 GiB unified RAM; Ollama
+      # skips integrated GPUs unless explicitly enabled.
+      "OLLAMA_IGPU_ENABLE=1"
     ];
   };
 

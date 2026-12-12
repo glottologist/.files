@@ -11,9 +11,19 @@
   lib,
   ...
 }: let
-  # Topics to mirror to the desktop. Add a topic here and rebuild.
-  topics = [
-    "brickborrow-2cacad5ab6eabe61"
+  shopixNtfy = (import ../../secrets/shopix.nix).settings.notify.ntfy;
+
+  # Topics to mirror to the desktop. Add an entry here and rebuild.
+  subscriptions = [
+    {
+      name = "brickborrow-2cacad5ab6eabe61";
+      url = "https://ntfy.sh/brickborrow-2cacad5ab6eabe61";
+    }
+    {
+      name = "shopix";
+      url = "${lib.removeSuffix "/" shopixNtfy.base_url}/${shopixNtfy.topic}";
+      tokenFile = shopixNtfy.token_file or null;
+    }
   ];
 
   # ntfy priorities run 1 (min) to 5 (max); notify-send knows three levels.
@@ -26,11 +36,20 @@
       "''${NTFY_TITLE:-$NTFY_TOPIC}" "''${NTFY_MESSAGE:-}"
   '';
 
-  mkSubscriber = topic: {
-    name = "ntfy-notify-${topic}";
+  mkExecStart = sub:
+    if (sub.tokenFile or null) != null
+    then
+      pkgs.writeShellScript "ntfy-subscribe-${sub.name}" ''
+        export NTFY_TOKEN="$(${pkgs.coreutils}/bin/tr -d '\r\n' < ${lib.escapeShellArg sub.tokenFile})"
+        exec ${lib.getExe pkgs.ntfy-sh} subscribe ${lib.escapeShellArg sub.url} ${onMessage}
+      ''
+    else "${lib.getExe pkgs.ntfy-sh} subscribe ${lib.escapeShellArg sub.url} ${onMessage}";
+
+  mkSubscriber = sub: {
+    name = "ntfy-notify-${sub.name}";
     value = {
       Unit = {
-        Description = "Mirror ntfy topic ${topic} into desktop notifications";
+        Description = "Mirror ntfy topic ${sub.name} into desktop notifications";
         Documentation = "https://docs.ntfy.sh/subscribe/cli/";
         After = ["graphical-session.target"];
         PartOf = ["graphical-session.target"];
@@ -38,7 +57,7 @@
 
       Service = {
         Type = "simple";
-        ExecStart = "${lib.getExe pkgs.ntfy-sh} subscribe ntfy.sh/${topic} ${onMessage}";
+        ExecStart = "${mkExecStart sub}";
         Restart = "on-failure";
         RestartSec = 30;
       };
@@ -47,5 +66,5 @@
     };
   };
 in {
-  systemd.user.services = lib.listToAttrs (map mkSubscriber topics);
+  systemd.user.services = lib.listToAttrs (map mkSubscriber subscriptions);
 }
