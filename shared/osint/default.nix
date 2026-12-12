@@ -527,8 +527,10 @@
     python3Packages.shodan  # Shodan search API + shodan CLI on PATH
     recon-ng                # Full-featured reconnaissance framework (90+ modules)
     serpapi-cli             # Custom SerpAPI REST wrapper (curl + jq)
+    sherlock                # Fast cross-platform username enumeration
     sleuthkit               # Digital forensics toolkit
     sn0int                  # Semi-automatic OSINT framework with modular design
+    subfinder               # Fast passive subdomain discovery
     theharvester            # Email/subdomain harvester (Google, Bing, Shodan)
     wfuzz                   # Web application fuzzer
     wget                    # File retrieval utility
@@ -551,6 +553,7 @@
     FACECHECK_API_KEY = readKey "facecheck-api-key.txt";
     DEHASHED_EMAIL = readKey "dehashed-email.txt";
     DEHASHED_API_KEY = readKey "dehashed-api-key.txt";
+    SHERLOCK_EMAILREP_API_KEY = readKey "emailrep-api-key.txt";
   };
 in
   lib.mkMerge [
