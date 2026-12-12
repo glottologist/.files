@@ -8,6 +8,7 @@
   # Kept apart from the claude-code topic so that a chatty third-party
   # integration cannot bury the agent notifications, and so either stream may
   # be muted on the phone independently of the other.
+  ntfyServer = "https://ntfy.glottologist.co.uk";
   ntfyTopic = "pushover-glottologist";
 
   python = pkgs.python3.withPackages (ps: [ps.websocket-client]);
@@ -29,6 +30,13 @@ in {
 
   home.packages = [bridge register];
 
+  xdg.configFile = {
+    "ntfy/client.yml".text = ''
+      default-host: ${ntfyServer}
+    '';
+    "ntfy/token".source = ../../secrets/ntfy-key.txt;
+  };
+
   systemd.user.services.pushover-bridge = {
     Unit = {
       Description = "Bridge Pushover Open Client messages into the local alert sinks";
@@ -45,6 +53,7 @@ in {
       Type = "simple";
       ExecStart = "${bridge}/bin/pushover-bridge";
       Environment = [
+        "PUSHOVER_NTFY_SERVER=${ntfyServer}"
         "PUSHOVER_NTFY_TOPIC=${ntfyTopic}"
         "PUSHOVER_NTFY_TOKEN_FILE=${../../secrets/ntfy-key.txt}"
         "PUSHOVER_STATE_FILE=${paths.stateFileSystemd}"

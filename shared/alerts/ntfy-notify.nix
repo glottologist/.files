@@ -17,7 +17,8 @@
   subscriptions = [
     {
       name = "brickborrow-2cacad5ab6eabe61";
-      url = "https://ntfy.sh/brickborrow-2cacad5ab6eabe61";
+      url = "https://ntfy.glottologist.co.uk/brickborrow-2cacad5ab6eabe61";
+      tokenFile = ../../secrets/ntfy-key.txt;
     }
     {
       name = "shopix";
