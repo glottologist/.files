@@ -542,7 +542,7 @@ in
       -- Settings and control-panel windows classic floats and upstream's
       -- system.lua does not mention.
       o.window(
-        "^(pavucontrol|org.pulseaudio.pavucontrol|com.saivert.pwvucontrol|nwg-look|qt5ct|qt6ct|nm-connection-editor|blueman-manager|.blueman-manager-wrapped|file-roller|org.gnome.FileRoller|gnome-disks|nwg-displays)$",
+        "^(pavucontrol|org.pulseaudio.pavucontrol|com.saivert.pwvucontrol|nwg-look|qt5ct|qt6ct|nm-connection-editor|blueman-manager|.blueman-manager-wrapped|blueman-applet|.blueman-applet-wrapped|file-roller|org.gnome.FileRoller|gnome-disks|nwg-displays)$",
         { tag = "+floating-window" }
       )
 
@@ -593,6 +593,7 @@ in
   home.packages = [
     backgroundSetSwitcher
     disktree
+    pkgs.spotify-player
   ]
   ++ lib.optionals meshtasticEnabled [
     pkgs.gtk-meshtastic-client
@@ -705,6 +706,26 @@ in
             ]
           }"
         ];
+      };
+      Install.WantedBy = [ "omnixy-session.target" ];
+    };
+
+    # BlueZ pairing agent for the Omnixy session: the Bluetooth panel calls
+    # `bluetoothctl pair` non-interactively without registering an
+    # org.bluez.Agent1, so devices requiring passkey confirmation fail pairing
+    # silently. Scoped to omnixy-session.target so it does not compete with
+    # Plasma's bluedevil, and gated on the host enabling services.blueman.
+    services.omnixy-blueman-applet = {
+      Unit = {
+        Description = "Blueman Bluetooth pairing agent for the Omnixy session";
+        ConditionPathExists = "/run/current-system/sw/bin/blueman-applet";
+        PartOf = [ "omnixy-session.target" ];
+        After = [ "omnixy-session.target" ];
+      };
+      Service = {
+        ExecStart = "${pkgs.blueman}/bin/blueman-applet";
+        Restart = "on-failure";
+        RestartSec = 5;
       };
       Install.WantedBy = [ "omnixy-session.target" ];
     };
@@ -833,6 +854,9 @@ in
         After = [ "omnixy-session.target" ];
       };
       Service = {
+        # spotify_player --daemon double-forks via daemonize::Daemonize::start;
+        # Type = "simple" kills the forked child as soon as the parent exits 0.
+        Type = "forking";
         ExecStart = "${pkgs.spotify-player}/bin/spotify_player --daemon";
         Restart = "on-failure";
         RestartSec = 2;
