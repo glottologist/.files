@@ -99,6 +99,14 @@ function deviceRow(d) {
   }
 }
 
+function isPairedDevice(device) {
+  return !!(device && (device.paired || device.bonded))
+}
+
+function connectAction(device) {
+  return isPairedDevice(device) ? "connect" : "pair"
+}
+
 function deviceLists(devices) {
   var values = toArray(devices)
   var connected = []
@@ -109,7 +117,7 @@ function deviceLists(devices) {
     var d = values[i]
     if (!d || !hasHumanName(d)) continue
     if (d.connected) connected.push(d)
-    else if (d.paired || d.bonded || d.trusted) known.push(d)
+    else if (isPairedDevice(d)) known.push(d)
     else discovered.push(d)
   }
 
@@ -167,6 +175,8 @@ if (typeof module !== "undefined") {
     bluetoothSinkMatchesDevice: bluetoothSinkMatchesDevice,
     sortedByLabel: sortedByLabel,
     deviceRow: deviceRow,
+    isPairedDevice: isPairedDevice,
+    connectAction: connectAction,
     deviceLists: deviceLists,
     cloneMap: cloneMap,
     pendingAction: pendingAction,

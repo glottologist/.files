@@ -25,6 +25,12 @@ power_on() {
   omnixy-bluetooth-power on || true
 }
 
+is_paired() {
+  local info
+  info=$(timeout 2s bluetoothctl info "$address" 2>/dev/null || true)
+  [[ $info == *"Paired: yes"* || $info == *"Bonded: yes"* ]]
+}
+
 trust_device() {
   bluetoothctl trust "$address" >/dev/null 2>&1 || true
 }
@@ -32,13 +38,18 @@ trust_device() {
 case "$action" in
   pair)
     power_on
-    timeout 20s bluetoothctl pair "$address" >/dev/null 2>&1 || true
+    if ! is_paired; then
+      timeout 20s bluetoothctl pair "$address" >/dev/null 2>&1 || true
+    fi
+    is_paired || exit 1
     trust_device
     timeout 20s bluetoothctl connect "$address" >/dev/null 2>&1 || true
     ;;
   connect)
     power_on
-    trust_device
+    if is_paired; then
+      trust_device
+    fi
     timeout 20s bluetoothctl connect "$address" >/dev/null 2>&1 || true
     ;;
   disconnect)

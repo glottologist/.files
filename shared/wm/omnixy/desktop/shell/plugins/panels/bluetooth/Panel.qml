@@ -275,8 +275,7 @@ Panel {
 
   function connectDevice(device) {
     if (!device || device.connected) return
-    if (device.paired || device.bonded || device.trusted) runDeviceAction(device, "connect", "connecting")
-    else runDeviceAction(device, "pair", "connecting")
+    runDeviceAction(device, Model.connectAction(device), "connecting")
   }
 
   function disconnectDevice(device) {
