@@ -86,6 +86,10 @@
       url = "github:glottologist/shopix";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
+    pdf-downloader = {
+      url = "github:glottologist/pdf-dowloader";
+      flake = false;
+    };
     rex = {
       url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -181,6 +185,10 @@
             # NymVPN is not in nixpkgs; pkgs.nym is the mixnet tooling, which
             # is a different thing. See shared/network/nym-vpn-core.nix.
             nym-vpn-core = final.callPackage ./shared/network/nym-vpn-core.nix { };
+            decepticon = final.callPackage ./shared/security/decepticon.nix { };
+            pdf-downloader = final.callPackage ./shared/productivity/pdf-downloader.nix {
+              src = inputs.pdf-downloader;
+            };
             omnixy-desktop = final.callPackage ./shared/wm/omnixy/package.nix { };
             gtk-meshtastic-client = final.callPackage ./shared/communication/gtk-meshtastic-client.nix { };
             # Sandbox: tests/test_robotstxt.py hits OSError on http://e/somefile.html.

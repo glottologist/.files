@@ -89,9 +89,11 @@ in {
 
   environment.systemPackages = with pkgs; [
     cura-appimage
+    decepticon
     espeak-ng
     gtk-meshtastic-client
     meshcore-cli
+    pdf-downloader
     rex
     shopix
     systemdgenie
