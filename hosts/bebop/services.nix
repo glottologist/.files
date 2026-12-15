@@ -91,6 +91,7 @@ in {
     cura-appimage
     decepticon
     espeak-ng
+    folio
     gtk-meshtastic-client
     meshcore-cli
     pdf-downloader

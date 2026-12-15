@@ -1098,11 +1098,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797347179,
-        "narHash": "sha256-U9kso75UPLNIdmwQ0xJ5fkdDSqclXTncfoCnIOiZlLM=",
+        "lastModified": 1797354232,
+        "narHash": "sha256-RN/1SPyCkQ0Kwz15ApPDK9u6ZqfcEiDXNiniexjL0XA=",
         "owner": "glottologist",
         "repo": "ennio",
-        "rev": "220293f5d4882ba9462ebf6afdb8964bb5294a8e",
+        "rev": "a82073fb9a3cc13030849d485a7594a7e872d96e",
         "type": "github"
       },
       "original": {
@@ -1637,6 +1637,26 @@
       "original": {
         "owner": "akinsho",
         "repo": "flutter-tools.nvim",
+        "type": "github"
+      }
+    },
+    "folio": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797354217,
+        "narHash": "sha256-UyJDLRM4oKWwFI8KPpysPt9uDefex3+IzacE5QWe7sc=",
+        "owner": "Quireware",
+        "repo": "folio",
+        "rev": "2839c5f1ce920f314b1da11bd355c3296adf8296",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Quireware",
+        "repo": "folio",
         "type": "github"
       }
     },
@@ -2417,11 +2437,11 @@
         "systems": "systems_9"
       },
       "locked": {
-        "lastModified": 1797344311,
-        "narHash": "sha256-H8gyxzQl3gsdpaZ8JSecTtmt3i+cMiX9qDTvzPg5e1s=",
+        "lastModified": 1797345113,
+        "narHash": "sha256-jfjj44BiTn6I96IbK/Mw3IyPp8gEV7Qh5RdQlMv3EHo=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "c76721edcdab982bab71183e9b5f904cbd027629",
+        "rev": "3cc0e32f1d3cd6cfc770c7a340f28064d23dd3ad",
         "type": "github"
       },
       "original": {
@@ -2887,11 +2907,11 @@
         "nixpkgs-regression": "nixpkgs-regression"
       },
       "locked": {
-        "lastModified": 1797289374,
-        "narHash": "sha256-G46ifrKM7l2rB1S2yrdM7WMcTiHUw+KvvUi4FebB/GQ=",
+        "lastModified": 1797347779,
+        "narHash": "sha256-LEkWq7G/kQXbXu9DmyGmVqj5yY6OxYhVDsg6kYvZoA4=",
         "owner": "nixos",
         "repo": "nix",
-        "rev": "d70e800e9b3e8f003289d1b4d747becb155120e0",
+        "rev": "f6f69235688cdc6c310bdce650e9edd66ec6fc5b",
         "type": "github"
       },
       "original": {
@@ -4332,6 +4352,7 @@
         "colibri": "colibri",
         "disko": "disko",
         "ennio": "ennio",
+        "folio": "folio",
         "forgecode": "forgecode",
         "foundry": "foundry",
         "gemini-cli-nix": "gemini-cli-nix",
