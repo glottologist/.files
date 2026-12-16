@@ -99,6 +99,7 @@ in {
     shopix
     systemdgenie
     systemctl-tui
+    t3code
   ];
   services = {
     chrony = {

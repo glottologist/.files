@@ -178,6 +178,10 @@
               ollama-vulkan
               pi-coding-agent
               ;
+            # Unstable opts out of telemetry by default (T3CODE_TELEMETRY_ENABLED=false);
+            # disable the bundled codex wrapper so --prefix PATH does not shadow
+            # Home Manager's codex-cli-nix binary.
+            t3code = pkgs-unstable.t3code.override { enableCodex = false; };
             # Upstream prebuilt ROCm release; nixos-unstable is still on 0.40.19
             # while qwen4:35b-a3b requires >= 0.40.21.
             ollama-rocm = final.callPackage ./shared/ai/ollama-rocm.nix { };

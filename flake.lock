@@ -1098,11 +1098,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797426931,
-        "narHash": "sha256-JQJH5sXFlMRIixUo8ElYBL5GX6yZOlk6jI7f57rP+rA=",
+        "lastModified": 1797437373,
+        "narHash": "sha256-9gn4oeKSiYGJ2JB0dGq/NdTV5i/YOty4ZO5a0TXU8uU=",
         "owner": "glottologist",
         "repo": "ennio",
-        "rev": "3d2669245917ed67b937d47774d03a8fca7158c6",
+        "rev": "6439a2e06febe6dbdf2ba60fcd30325f86c0380a",
         "type": "github"
       },
       "original": {
@@ -2060,11 +2060,11 @@
         "xdph": "xdph"
       },
       "locked": {
-        "lastModified": 1797435165,
-        "narHash": "sha256-w4sBG2NQYan5IF9RgkaFrQS0cmJiKWEoZg4K0MsV2QQ=",
+        "lastModified": 1797436752,
+        "narHash": "sha256-JDbmU6YCyxcxe2hYpvnPbkqh/Tg9TDvkgCKGP4k53K4=",
         "owner": "hyprwm",
         "repo": "Hyprland",
-        "rev": "a2eb48601c5ebd7cad645292b2647feea7d43a95",
+        "rev": "48998d3ec9f997a80ca7a626b6c9a2c990504f8d",
         "type": "github"
       },
       "original": {
