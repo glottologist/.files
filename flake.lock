@@ -745,11 +745,11 @@
         "nixpkgs": "nixpkgs_6"
       },
       "locked": {
-        "lastModified": 1797376213,
-        "narHash": "sha256-ebx5D3fh2yAXVz+vC3xbCO7Tdz5TTqs6G95emMCSVjg=",
+        "lastModified": 1797433683,
+        "narHash": "sha256-yIRAHU1Aiw7JA/FWk0UrvvaK2zo6GJ7uECd3WQro12U=",
         "owner": "sadjow",
         "repo": "codex-cli-nix",
-        "rev": "549059e42d821877dbb3df27a09c81cdf2d2bf58",
+        "rev": "238b0fd63ee07a3ae1d7dffb79f109ba4f9b7318",
         "type": "github"
       },
       "original": {
@@ -2060,11 +2060,11 @@
         "xdph": "xdph"
       },
       "locked": {
-        "lastModified": 1797354421,
-        "narHash": "sha256-w3o4KSeT4uP8dVHDkxVc/wa/rzZNEmmMq28AONVdXZw=",
+        "lastModified": 1797435165,
+        "narHash": "sha256-w4sBG2NQYan5IF9RgkaFrQS0cmJiKWEoZg4K0MsV2QQ=",
         "owner": "hyprwm",
         "repo": "Hyprland",
-        "rev": "f076bd91896d0b268d671c9160e5c2ca9a34c09c",
+        "rev": "a2eb48601c5ebd7cad645292b2647feea7d43a95",
         "type": "github"
       },
       "original": {
@@ -4162,11 +4162,11 @@
     "pdf-downloader": {
       "flake": false,
       "locked": {
-        "lastModified": 1797407398,
-        "narHash": "sha256-rpRa0hnf1kYhMagnolg/c2ZMIaRZ/GuvXtZ+Y990O0M=",
+        "lastModified": 1797436086,
+        "narHash": "sha256-Y7dbvNPLDigq2l2/4WnILIv29hc4bxe09QxgBC6M6UA=",
         "owner": "glottologist",
         "repo": "pdf-dowloader",
-        "rev": "4c92094724dc8febb7b3ab67f6b3e072a62df23b",
+        "rev": "0ab52cd294ff12506cb810abcdbdc6b7a3a5c445",
         "type": "github"
       },
       "original": {
@@ -4399,11 +4399,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797370063,
-        "narHash": "sha256-eUN58efT6bJOnL0VUJiKC3oiAhCUe/hc82OCrCYX+/o=",
+        "lastModified": 1797427257,
+        "narHash": "sha256-aJDw22pKz/G37ccUC6a38gSKImWBa9qIQmrRWjXcmmI=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "e26da0b6ef2c5113ebfbfb137d1df67d9804a19b",
+        "rev": "5c68049ceaec8a437a9b51c325e2f6fd40dedd94",
         "type": "github"
       },
       "original": {
