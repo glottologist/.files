@@ -7,16 +7,22 @@
 # port in use and skip launch — then fail auth against the unit.
 #
 # Agent CLIs are probed from the daemon's PATH, which for an SSH-launched
-# process is the system profile, not jason's login profile. grok is on that
-# profile so spawn works before jason-cloud is applied.
+# process is the system profile, not jason's login profile. All harnesses
+# (plus bubblewrap for agp/agw) sit on the system profile so Ennio and
+# non-login SSH sessions can reach them, matching jason-cloud's store paths.
 #
 # XAI_API_KEY is in the environment for the same reason jason-cloud exports
 # it as a session variable: unattended agent auth, with the key landing in
 # the store.
 {
   pkgs,
+  lib,
   username,
   ennio,
+  claude-code-nix,
+  codex-cli-nix,
+  llm-agents-nix,
+  forgecode,
   ...
 }:
 let
@@ -26,14 +32,22 @@ let
   package = ennio.packages.${pkgs.stdenv.hostPlatform.system}.ennio-node.overrideAttrs (_: {
     doCheck = false;
   });
-  grok = pkgs.callPackage ../../shared/ai/grok-build.nix { };
-  grokApiKey = pkgs.lib.removeSuffix "\n" (builtins.readFile ../../secrets/grok-api-key.txt);
+  harnesses = import ../../shared/ai/harnesses.nix {
+    inherit
+      pkgs
+      lib
+      claude-code-nix
+      codex-cli-nix
+      llm-agents-nix
+      forgecode
+      ;
+  };
+  grokApiKey = lib.removeSuffix "\n" (builtins.readFile ../../secrets/grok-api-key.txt);
 in
 {
   environment.systemPackages = [
     package
-    grok
-  ];
+  ] ++ harnesses.all;
 
   environment.variables = {
     XAI_API_KEY = grokApiKey;

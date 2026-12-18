@@ -39,17 +39,16 @@ let
       nixpkgs = nixEverywhereNixpkgs;
       inherit (nix-everywhere.inputs) flake-utils rust-overlay nixos-generators;
     }).packages.${system}.default;
-  # codex 0.158 starts a background app-server daemon, which it will only do
-  # from a vendored package layout: a codex-package.json manifest beside
-  # bin/codex, codex-path/rg and codex-resources/. The upstream flake installs
-  # the bare release binary, so every invocation dies with "this CLI has no
-  # complete local package". --no-daemon is codex's own supported fallback and
-  # is a global flag, so it holds for subcommands too.
-  codexCli = (codex-cli-nix.packages.${system}.default).overrideAttrs (old: {
-    postInstall = (old.postInstall or "") + ''
-      wrapProgram $out/bin/codex --add-flags --no-daemon
-    '';
-  });
+  harnesses = import ./harnesses.nix {
+    inherit
+      pkgs
+      lib
+      claude-code-nix
+      codex-cli-nix
+      llm-agents-nix
+      forgecode
+      ;
+  };
   # Absent until secrets/ollama-api-key.txt exists. The session variable is
   # for other tools. An empty value leaves the local Ollama provider working.
   ollamaApiKeyFile = ../../secrets/ollama-api-key.txt;
@@ -1160,7 +1159,7 @@ let
 
   # xAI Grok CLI (Grok Build) — pinned prebuilt static binary, not in nixpkgs;
   # see ./grok-build.nix for the artifact source and update procedure.
-  grok-build = pkgs.callPackage ./grok-build.nix { };
+  grok-build = harnesses.grok;
 
   # Moonshot Kimi Code CLI — pinned prebuilt binary, not in nixpkgs;
   # see ./kimi-code.nix for the artifact source and update procedure.
@@ -1245,9 +1244,9 @@ in
         llm
         python3Packages.huggingface-hub # huggingface-cli
         gorilla-cli
-        claude-code-nix.packages.${system}.default
-        codexCli
-        pi-coding-agent
+        harnesses.claude
+        harnesses.codex
+        harnesses.pi
         ccstatusline.packages.${system}.default
         nixEverywherePackage
         claude-monitor
@@ -1255,36 +1254,18 @@ in
         headroom
         grok-build
         kimi-code
-        llm-agents-nix.packages.${system}.coderabbit-cli
+        harnesses.coderabbit
         llm-agents-nix.packages.${system}.dsh
         llm-agents-nix.packages.${system}.herdr
         llm-agents-nix.packages.${system}.crush
         llm-agents-nix.packages.${system}.copilot-cli
-        llm-agents-nix.packages.${system}.antigravity-cli
+        harnesses.agy
         llm-agents-nix.packages.${system}.voxtype
         llm-agents-nix.packages.${system}.chatgpt
         (lib.lowPrio sox)
       ])
       ++ lib.optionals installForge [
-        # Replace upstream buildInputs to add oniguruma (for onig_sys) without
-        # forcing upstream's deprecated pkgs.stdenv.isLinux / isDarwin lookups.
-        (forgecode.packages.${system}.default.overrideAttrs (_: {
-          buildInputs =
-            [ pkgs.sqlite ]
-            ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
-              pkgs.libxkbcommon
-              pkgs.libx11
-              pkgs.libxext
-              pkgs.libxfixes
-              pkgs.libxcb
-              pkgs.wayland
-            ]
-            ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
-              pkgs.libiconv
-              pkgs.apple-sdk
-            ]
-            ++ [ pkgs.oniguruma ];
-        }))
+        harnesses.forge
       ]
       ++ lib.optionals installEnnio [
         ennio.packages.${system}.ennio

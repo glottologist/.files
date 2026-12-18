@@ -84,6 +84,10 @@ in
 
     packages = defaultPkgs;
 
+    sessionPath = [
+      "$HOME/.local/bin"
+    ];
+
     sessionVariables = {
       EDITOR = "vim";
       # Firefox comes from the system layer; shared/browsers is not imported.

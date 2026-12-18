@@ -416,7 +416,7 @@
                   caelestia-dots
                   caelestia-shell
                   ;
-                installForge = false;
+                installForge = true;
                 installEnnio = false;
                 installLmstudio = false;
               };
@@ -466,6 +466,12 @@
           specialArgs = {
             username = "jason";
             inherit (inputs) ennio;
+            inherit
+              claude-code-nix
+              codex-cli-nix
+              llm-agents-nix
+              forgecode
+              ;
           };
           modules = [
             inputs.disko.nixosModules.disko
@@ -479,6 +485,12 @@
           specialArgs = {
             username = "jason";
             inherit (inputs) ennio;
+            inherit
+              claude-code-nix
+              codex-cli-nix
+              llm-agents-nix
+              forgecode
+              ;
           };
           modules = [
             inputs.disko.nixosModules.disko
