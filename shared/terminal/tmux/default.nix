@@ -132,6 +132,7 @@ in
     aggressiveResize = true;
     baseIndex = 1;
     escapeTime = 0;
+    focusEvents = true;
     keyMode = "vi";
     plugins = with plugins; [
       cpu

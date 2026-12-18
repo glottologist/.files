@@ -194,11 +194,12 @@ let
       "${dir}/commands/implement.md".text = builtins.readFile (s + "/commands/implement.md");
       "${dir}/commands/extract_context.md".text = builtins.readFile (s + "/commands/extract_context.md");
       "${dir}/commands/osint.md".text = builtins.readFile (s + "/commands/osint.md");
-      "${dir}/commands/multi-audit.md".text = builtins.readFile (s + "/commands/multi-audit.md");
+      "${dir}/commands/multiaudit.md".text = builtins.readFile (s + "/commands/multiaudit.md");
       "${dir}/commands/multireview.md".text = builtins.readFile (s + "/commands/multireview.md");
       "${dir}/commands/multiplan.md".text = builtins.readFile (s + "/commands/multiplan.md");
       "${dir}/commands/primer.md".text = builtins.readFile (s + "/commands/primer.md");
       "${dir}/commands/multiprimer.md".text = builtins.readFile (s + "/commands/multiprimer.md");
+      "${dir}/commands/multiprompt.md".text = builtins.readFile (s + "/commands/multiprompt.md");
       "${dir}/commands/advice.md".text = builtins.readFile (s + "/commands/advice.md");
       "${dir}/commands/model-comparison.md".text = builtins.readFile (
         s + "/commands/model-comparison.md"
@@ -557,11 +558,12 @@ let
       "${dir}/commands/sort_books.md".text = builtins.readFile (f + "/commands/sort_books.md");
       "${dir}/commands/sort_comics.md".text = builtins.readFile (f + "/commands/sort_comics.md");
       "${dir}/commands/sort_recipes.md".text = builtins.readFile (f + "/commands/sort_recipes.md");
-      "${dir}/commands/multi-audit.md".text = builtins.readFile (f + "/commands/multi-audit.md");
+      "${dir}/commands/multiaudit.md".text = builtins.readFile (f + "/commands/multiaudit.md");
       "${dir}/commands/multireview.md".text = builtins.readFile (f + "/commands/multireview.md");
       "${dir}/commands/multiplan.md".text = builtins.readFile (f + "/commands/multiplan.md");
       "${dir}/commands/primer.md".text = builtins.readFile (f + "/commands/primer.md");
       "${dir}/commands/multiprimer.md".text = builtins.readFile (f + "/commands/multiprimer.md");
+      "${dir}/commands/multiprompt.md".text = builtins.readFile (f + "/commands/multiprompt.md");
       "${dir}/commands/advice.md".text = builtins.readFile (f + "/commands/advice.md");
       "${dir}/commands/model-comparison.md".text = builtins.readFile (
         f + "/commands/model-comparison.md"
@@ -808,11 +810,12 @@ let
       "${dir}/prompts/sort_books.md".text = piSupport.mkPrompt (f + "/commands/sort_books.md");
       "${dir}/prompts/sort_comics.md".text = piSupport.mkPrompt (f + "/commands/sort_comics.md");
       "${dir}/prompts/sort_recipes.md".text = piSupport.mkPrompt (f + "/commands/sort_recipes.md");
-      "${dir}/prompts/multi-audit.md".text = piSupport.mkPrompt (f + "/commands/multi-audit.md");
+      "${dir}/prompts/multiaudit.md".text = piSupport.mkPrompt (f + "/commands/multiaudit.md");
       "${dir}/prompts/multireview.md".text = piSupport.mkPrompt (f + "/commands/multireview.md");
       "${dir}/prompts/multiplan.md".text = piSupport.mkPrompt (f + "/commands/multiplan.md");
       "${dir}/prompts/primer.md".text = piSupport.mkPrompt (f + "/commands/primer.md");
       "${dir}/prompts/multiprimer.md".text = piSupport.mkPrompt (f + "/commands/multiprimer.md");
+      "${dir}/prompts/multiprompt.md".text = piSupport.mkPrompt (f + "/commands/multiprompt.md");
       "${dir}/prompts/advice.md".text = piSupport.mkPrompt (f + "/commands/advice.md");
       "${dir}/prompts/model-comparison.md".text = piSupport.mkPrompt (
         f + "/commands/model-comparison.md"
