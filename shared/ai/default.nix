@@ -1605,6 +1605,7 @@ in
                   reasoning = true;
                   input = [ "text" ];
                   contextWindow = 1048576;
+                  maxTokens = 131072;
                   cost = {
                     input = 1.0;
                     output = 3.0;

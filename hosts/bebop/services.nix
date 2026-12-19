@@ -100,6 +100,7 @@ in {
     systemdgenie
     systemctl-tui
     t3code
+    wisecrow-desktop
   ];
   services = {
     chrony = {

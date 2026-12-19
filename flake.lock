@@ -4372,6 +4372,7 @@
         "rust-overlay": "rust-overlay",
         "shopix": "shopix",
         "stylix": "stylix",
+        "wisecrow": "wisecrow",
         "zen-browser": "zen-browser"
       }
     },
@@ -5230,6 +5231,22 @@
       "original": {
         "owner": "Exafunction",
         "repo": "windsurf.vim",
+        "type": "github"
+      }
+    },
+    "wisecrow": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796991330,
+        "narHash": "sha256-xoWSklMszCQjfDcdn3F5+R8ycGAhToIPuxOvxnzaGIE=",
+        "owner": "glottologist",
+        "repo": "wisecrow",
+        "rev": "f8443929528c71bb959aecf471d312adfff0c259",
+        "type": "github"
+      },
+      "original": {
+        "owner": "glottologist",
+        "repo": "wisecrow",
         "type": "github"
       }
     },

@@ -90,6 +90,10 @@
       url = "github:Quireware/folio";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
+    wisecrow = {
+      url = "github:glottologist/wisecrow";
+      flake = false;
+    };
     pdf-downloader = {
       url = "github:glottologist/pdf-dowloader";
       flake = false;
@@ -189,6 +193,9 @@
             brickborrow-watch = inputs.brickborrow-watch.packages.${system}.default;
             shopix = inputs.shopix.packages.${system}.default;
             folio = inputs.folio.packages.${system}.default;
+            wisecrow-desktop = pkgs-unstable.callPackage ./shared/productivity/wisecrow-desktop.nix {
+              src = inputs.wisecrow;
+            };
             rex = inputs.rex.packages.${system}.rex;
             codexbar = final.callPackage ./shared/wm/waybar/codexbar-cli.nix { };
             # NymVPN is not in nixpkgs; pkgs.nym is the mixnet tooling, which
