@@ -114,10 +114,13 @@ let
         "openrouter-picks/moonshotai/kimi-k3.1-pro"
         "openrouter-picks/meta/muse-spark-open"
         "openrouter-picks/meta/muse-wonder"
+        "openrouter-picks/meta/muse-ember-1.1"
         "openrouter-picks/z-ai/glm-5.3"
+        "openrouter-picks/z-ai/glm-5.3-flash"
         "openrouter-picks/z-ai/glm-5.3-flashx"
         "openrouter-picks/deepseek/deepseek-v4.1-flash"
         "openrouter-picks/deepseek/deepseek-v4.1-flash-1017"
+        "openrouter-picks/deepseek/deepseek-v4.1-flash-1214"
         "openrouter-picks/google/gemini-4-neon"
         "openrouter-picks/tencent/hy4-flash"
         "openrouter-picks/qwen/qwen4-max"
@@ -1475,6 +1478,22 @@ in
                   };
                 }
                 {
+                  id = "meta/muse-ember-1.1";
+                  name = "Muse Ember 1.1 (OpenRouter)";
+                  reasoning = true;
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  contextWindow = 1048576;
+                  cost = {
+                    input = 0.07;
+                    output = 0.35;
+                    cacheRead = 0.002;
+                    cacheWrite = 0.0;
+                  };
+                }
+                {
                   id = "z-ai/glm-5.3";
                   name = "GLM-5.3 (OpenRouter)";
                   reasoning = true;
@@ -1484,6 +1503,22 @@ in
                     input = 0.0699;
                     output = 1.4;
                     cacheRead = 0.0689;
+                    cacheWrite = 0.0;
+                  };
+                }
+                {
+                  id = "z-ai/glm-5.3-flash";
+                  name = "GLM-5.3 Flash (OpenRouter)";
+                  reasoning = true;
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  contextWindow = 1048576;
+                  cost = {
+                    input = 0.042;
+                    output = 0.184;
+                    cacheRead = 0.041;
                     cacheWrite = 0.0;
                   };
                 }
@@ -1532,6 +1567,22 @@ in
                     input = 0.15;
                     output = 0.60;
                     cacheRead = 0.003;
+                    cacheWrite = 0.0;
+                  };
+                }
+                {
+                  id = "deepseek/deepseek-v4.1-flash-1214";
+                  name = "DeepSeek V4.1 Flash 1214 (OpenRouter)";
+                  reasoning = true;
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  contextWindow = 1048576;
+                  cost = {
+                    input = 0.034;
+                    output = 0.60;
+                    cacheRead = 0.0165;
                     cacheWrite = 0.0;
                   };
                 }
