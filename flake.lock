@@ -377,11 +377,11 @@
         "quickshell": "quickshell"
       },
       "locked": {
-        "lastModified": 1797800452,
-        "narHash": "sha256-ZNFz6g5tgvgPsq1dwtAkcYWzTZ3eX4NMkV4F0wjGJXg=",
+        "lastModified": 1797841113,
+        "narHash": "sha256-3cd2iwW+q7MhWw23z3i9jjJgMGbFZdXlrah2OQncrfY=",
         "owner": "caelestia-dots",
         "repo": "shell",
-        "rev": "9e9bc9b93eb67a560aa5f685d29acc8e6d1beedc",
+        "rev": "392906cbcc7a6c8397f81af1140fb23020f964d7",
         "type": "github"
       },
       "original": {
@@ -2884,11 +2884,11 @@
         "zenmode": "zenmode"
       },
       "locked": {
-        "lastModified": 1796902620,
-        "narHash": "sha256-v9Iai0uVmaKkTSsHTxK2zuGGLhlAphEXIQdr3k09ErU=",
+        "lastModified": 1797855791,
+        "narHash": "sha256-uOKygwUHHZtUU3Hqg/pr1dm25R4S9PbjvYe/674u4HI=",
         "owner": "glottologist",
         "repo": "neovim-flake",
-        "rev": "fb5c0d119986bfacd5470f2450884785b7f3c9e7",
+        "rev": "7cf2c359076b30e9bb225111b9771ba26c95e6d1",
         "type": "github"
       },
       "original": {
@@ -4444,11 +4444,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797752985,
-        "narHash": "sha256-7OztTGEjvu6ZBxzPvShvTuGO+hN85R8HHRMrDNWEkFQ=",
+        "lastModified": 1797842411,
+        "narHash": "sha256-8nGcDiriZBI7ROvf+UuLGXMeDtNvRxAADfAHt90TKMo=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "61811966f23788444354669db4eaaa843e5a45fb",
+        "rev": "eb3ba250edb172dd250eb0665c8e46b39f6a7e8d",
         "type": "github"
       },
       "original": {
