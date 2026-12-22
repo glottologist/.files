@@ -97,6 +97,7 @@ let
         "llamacpp/minimax-m2.7:high"
         "ollama/qwen3.8:27b"
         "ollama/qwen4:35b-a3b"
+        "ollama/orcarouter/Qwen4-35B-A3B-abliterated:latest"
       ] ++ lib.optionals (ollama_api_key != "") [
         # https://ollama.com/v1 ids. No :cloud suffix. The local tags 401:
         # the daemon ignores the client bearer and has no key of its own.
@@ -1383,11 +1384,8 @@ in
             # matches a pattern against model ids before it splits a trailing
             # colon off as a thinking level, so the tag survives intact.
             #
-            # Both Qwen models ship a vision projector, hence the image input,
-            # and ollama parses their thinking server-side, hence `reasoning`.
-            # contextWindow tracks OLLAMA_CONTEXT_LENGTH on the unit, not the
-            # native 262144 of Qwen 3.8 or 1048576 of Qwen4. Qwen4 answers
-            # only once the unit runs ollama 0.40.21 or later.
+            # Only the two upstream Qwen models include vision projectors.
+            # contextWindow tracks OLLAMA_CONTEXT_LENGTH on the unit.
             #
             # Cloud models are the ollama-cloud provider below. The local daemon
             # ignores the client bearer, so a :cloud tag from this provider 401s.
@@ -1414,6 +1412,13 @@ in
                     "text"
                     "image"
                   ];
+                  contextWindow = 65536;
+                }
+                {
+                  id = "orcarouter/Qwen4-35B-A3B-abliterated:latest";
+                  name = "Qwen4 35B A3B Abliterated (OrcaRouter, ollama local)";
+                  reasoning = true;
+                  input = [ "text" ];
                   contextWindow = 65536;
                 }
               ];

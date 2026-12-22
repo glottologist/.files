@@ -37,6 +37,7 @@
   xdg.configFile."fish/functions/pr_worktree.fish".source = ./functions/pr_worktree.fish;
   xdg.configFile."fish/functions/rgmatch.fish".source = ./functions/rgmatch.fish;
   xdg.configFile."fish/functions/sync_directories.fish".source = ./functions/sync_directories.fish;
+  xdg.configFile."fish/functions/tks.fish".source = ./functions/tks.fish;
   xdg.configFile."fish/functions/uz.fish".source = ./functions/uz.fish;
   xdg.configFile."fish/functions/value_study.fish".source = ./functions/value_study.fish;
   xdg.configFile."fish/functions/wifi_monitor.fish".source = ./functions/wifi_monitor.fish;

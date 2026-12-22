@@ -23,13 +23,12 @@ in
     # glm-5.3 is 753B, deepseek-v4.1-flash is 763B, hy4 is 774B. Only bebop
     # imports this file.
     #
-    # qwen4:35b-a3b is 36.1 GB of Q4_K_M weights plus a 903 MB vision
-    # projector, and its manifest requires ollama 0.40.21. Until nixpkgs ships
-    # that, its pull fails and the loader unit retries with backoff up to
-    # every two hours; the other models are unaffected.
+    # qwen4:35b-a3b includes a vision projector. The 33 GB OrcaRouter
+    # variant is text-only.
     loadModels = [
       "qwen3.8:27b"
       "qwen4:35b-a3b"
+      "orcarouter/Qwen4-35B-A3B-abliterated:latest"
       "kimi-k3.1-pro:cloud"
       "glm-5.3:cloud"
       "deepseek-v4.1-flash:cloud"

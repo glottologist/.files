@@ -431,7 +431,6 @@ in
       testnix = "export NIXPKGS=/home/jason/development/glottologist/nixpkgs && nix-env -f $NIXPKGS -iA";
       tf = "terraform ";
       tk = "cd ~/Documents/tasks && dstask";
-      tks = "export TERM=foot && tmux kill-session -t ";
       tls = "export TERM=foot && tmux ls ";
       tns = "export TERM=foot && tmux new-session -s ";
       tree = "exa -T";
