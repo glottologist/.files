@@ -391,6 +391,7 @@ in
       olps = "ollama ps";
       olcp = "ollama cp";
       olrm = "ollama rm";
+      pdf_compress = "compress-pdf";
       picc = "pi --provider anthropic --model claude-opus-4-7";
       pioa = "pi --provider openai --model gpt-5.5";
       pmi = "podman images";
