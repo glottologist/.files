@@ -1083,7 +1083,8 @@ let
         executable = true;
       };
     }
-    // mkSharedSkills "${dir}/skills";
+    # Pi discovers coding-skills/rust recursively alongside its ../shared references.
+    // builtins.removeAttrs (mkSharedSkills "${dir}/skills") [ "${dir}/skills/rust" ];
 
   forgeFiles = mkForgeFiles ".forge";
   piFiles = mkPiFiles ".pi/agent";
