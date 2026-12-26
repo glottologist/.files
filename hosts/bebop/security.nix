@@ -12,6 +12,7 @@
     pam.services.omnixy-lock-password = { };
     polkit = {
       enable = true;
+      enablePkexecWrapper = true;
       extraConfig = ''
         polkit.addRule(function(action, subject) {
           if ( subject.isInGroup("users") && (
