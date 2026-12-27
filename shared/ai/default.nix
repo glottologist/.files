@@ -188,6 +188,7 @@ let
       "${dir}/commands/external-audit.md".text = builtins.readFile (s + "/commands/external-audit.md");
       "${dir}/commands/issue.md".text = builtins.readFile (s + "/commands/issue.md");
       "${dir}/commands/compress-pdf.md".text = builtins.readFile (s + "/commands/compress-pdf.md");
+      "${dir}/commands/analyse-photos.md".text = builtins.readFile (s + "/commands/analyse-photos.md");
       "${dir}/commands/burn-issues.md".text = builtins.readFile (s + "/commands/burn-issues.md");
       "${dir}/commands/analyse_tests.md".text = builtins.readFile (s + "/commands/analyse_tests.md");
       "${dir}/commands/analyse_perf.md".text = builtins.readFile (s + "/commands/analyse_perf.md");
@@ -551,6 +552,7 @@ let
       "${dir}/commands/external-audit.md".text = builtins.readFile (f + "/commands/external-audit.md");
       "${dir}/commands/issue.md".text = builtins.readFile (f + "/commands/issue.md");
       "${dir}/commands/compress-pdf.md".text = builtins.readFile (f + "/commands/compress-pdf.md");
+      "${dir}/commands/analyse-photos.md".text = builtins.readFile (f + "/commands/analyse-photos.md");
       "${dir}/commands/burn-issues.md".text = builtins.readFile (f + "/commands/burn-issues.md");
       "${dir}/commands/analyse_tests.md".text = builtins.readFile (f + "/commands/analyse_tests.md");
       "${dir}/commands/analyse_perf.md".text = builtins.readFile (f + "/commands/analyse_perf.md");
@@ -804,6 +806,7 @@ let
       "${dir}/prompts/external-audit.md".text = piSupport.mkPrompt (f + "/commands/external-audit.md");
       "${dir}/prompts/issue.md".text = piSupport.mkPrompt (f + "/commands/issue.md");
       "${dir}/prompts/compress-pdf.md".text = piSupport.mkPrompt (f + "/commands/compress-pdf.md");
+      "${dir}/prompts/analyse-photos.md".text = piSupport.mkPrompt (f + "/commands/analyse-photos.md");
       "${dir}/prompts/burn-issues.md".text = piSupport.mkPrompt (f + "/commands/burn-issues.md");
       "${dir}/prompts/analyse_tests.md".text = piSupport.mkPrompt (f + "/commands/analyse_tests.md");
       "${dir}/prompts/analyse_perf.md".text = piSupport.mkPrompt (f + "/commands/analyse_perf.md");
@@ -1249,6 +1252,17 @@ in
     packages =
       (with pkgs; [
         bubblewrap
+        (writeShellApplication {
+          name = "analyse-photos";
+          runtimeInputs = [
+            python3
+            exiftool
+            imagemagick
+            tesseract
+            zbar
+          ];
+          text = ''exec python3 -I ${../../secrets/agent-tools/tools/analyse-photos} "$@"'';
+        })
         (writeShellApplication {
           name = "compress-pdf";
           runtimeInputs = [ python3 qpdf poppler-utils ];
