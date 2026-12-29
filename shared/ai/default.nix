@@ -113,6 +113,7 @@ let
         # A pattern that matches no model warns at every start, and only this
         # home has an OpenRouter key.
         "openrouter-picks/moonshotai/kimi-k3.1-pro"
+        "openrouter-picks/moonshotai/kimi-k3.2-flash"
         "openrouter-picks/meta/muse-spark-open"
         "openrouter-picks/meta/muse-wonder"
         "openrouter-picks/meta/muse-ember-1.1"
@@ -1469,6 +1470,22 @@ in
                     input = 2.0;
                     output = 10.0;
                     cacheRead = 0.2;
+                    cacheWrite = 0.0;
+                  };
+                }
+                {
+                  id = "moonshotai/kimi-k3.2-flash";
+                  name = "Kimi K3.2 Flash (OpenRouter)";
+                  reasoning = true;
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  contextWindow = 1048576;
+                  cost = {
+                    input = 0.3;
+                    output = 1.2;
+                    cacheRead = 0.006;
                     cacheWrite = 0.0;
                   };
                 }
