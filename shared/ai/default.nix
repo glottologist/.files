@@ -125,6 +125,7 @@ let
         "openrouter-picks/deepseek/deepseek-v4.1-flash-1214"
         "openrouter-picks/google/gemini-4-neon"
         "openrouter-picks/tencent/hy4-flash"
+        "openrouter-picks/tencent/hy4.1-flash"
         "openrouter-picks/qwen/qwen4-max"
         "openrouter-picks/qwen/qwen3.5-397b-a17b"
         "openrouter-picks/amazon/ergo-1.0"
@@ -1650,6 +1651,22 @@ in
                 {
                   id = "tencent/hy4-flash";
                   name = "Hy4 Flash (OpenRouter)";
+                  reasoning = true;
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  contextWindow = 1048576;
+                  cost = {
+                    input = 0.035;
+                    output = 0.1405;
+                    cacheRead = 0.0015;
+                    cacheWrite = 0.0;
+                  };
+                }
+                {
+                  id = "tencent/hy4.1-flash";
+                  name = "Hy4.1 Flash (OpenRouter)";
                   reasoning = true;
                   input = [
                     "text"
