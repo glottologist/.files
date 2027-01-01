@@ -129,6 +129,7 @@ let
         "openrouter-picks/qwen/qwen4-max"
         "openrouter-picks/qwen/qwen3.5-397b-a17b"
         "openrouter-picks/amazon/ergo-1.0"
+        "openrouter-picks/mistralai/mistral-5-flash"
       ];
     }
   );
@@ -1723,6 +1724,29 @@ in
                     input = 1.0;
                     output = 3.0;
                     cacheRead = 0.03;
+                    cacheWrite = 0.0;
+                  };
+                }
+                {
+                  id = "mistralai/mistral-5-flash";
+                  name = "Mistral 5 Flash (OpenRouter)";
+                  reasoning = true;
+                  input = [
+                    "text"
+                    "image"
+                  ];
+                  contextWindow = 1048576;
+                  maxTokens = 262144;
+                  # Pi treats xhigh/max as opt-in. No map → --thinking xhigh
+                  # clamps to high and collect discards the report.
+                  thinkingLevelMap = {
+                    xhigh = "xhigh";
+                    max = "max";
+                  };
+                  cost = {
+                    input = 0.084;
+                    output = 0.24;
+                    cacheRead = 0.01;
                     cacheWrite = 0.0;
                   };
                 }
