@@ -19,6 +19,7 @@ in
   };
   networking = {
     hostName = "bebop"; # Define your hostname.
+    firewall.interfaces."tailscale0".allowedTCPPorts = [ 9443 ];
     networkmanager = {
       enable = true;
       wifi.powersave = false; # Prevent periodic wifi disconnections

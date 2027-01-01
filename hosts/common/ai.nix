@@ -6,9 +6,11 @@
 }:
 let
   openWebui = config.services.open-webui;
+  openNotebookEnvFile = "/home/glottologist/development/glottologist/.files/secrets/open-notebook.env";
+  ollamaEmbeddingModels = [ "nomic-embed-text" ];
   ollamaCloudModels = builtins.filter (lib.hasSuffix ":cloud") config.services.ollama.loadModels;
   ollamaLocalModels = builtins.filter (
-    model: !lib.hasSuffix ":cloud" model
+    model: !lib.hasSuffix ":cloud" model && !builtins.elem model ollamaEmbeddingModels
   ) config.services.ollama.loadModels;
 in
 {
@@ -29,6 +31,7 @@ in
       "qwen3.8:27b"
       "qwen4:35b-a3b"
       "orcarouter/Qwen4-35B-A3B-abliterated:latest"
+      "nomic-embed-text"
       "kimi-k3.1-pro:cloud"
       "glm-5.3:cloud"
       "deepseek-v4.1-flash:cloud"
@@ -168,6 +171,59 @@ in
         ''
       );
     };
+  };
+
+  networking.firewall.interfaces."podman+".allowedTCPPorts = [ 11434 ];
+
+  systemd.tmpfiles.rules = [
+    "d /var/lib/open-notebook 0750 root root -"
+    "d /var/lib/open-notebook/data 0750 root root -"
+    "d /var/lib/open-notebook/surreal 0750 root root -"
+  ];
+
+  virtualisation.oci-containers.containers = {
+    open-notebook-surrealdb = {
+      image = "docker.io/surrealdb/surrealdb:v2";
+      # Required for root-owned bind mounts on Linux (matches upstream compose).
+      user = "root";
+      cmd = [
+        "start"
+        "--log"
+        "info"
+        "rocksdb:/mydata/mydatabase.db"
+      ];
+      environment = {
+        SURREAL_EXPERIMENTAL_GRAPHQL = "true";
+      };
+      environmentFiles = [ openNotebookEnvFile ];
+      volumes = [ "/var/lib/open-notebook/surreal:/mydata" ];
+    };
+
+    open-notebook = {
+      image = "docker.io/lfnovo/open_notebook:v1-latest";
+      dependsOn = [ "open-notebook-surrealdb" ];
+      ports = [
+        "127.0.0.1:8502:8502"
+        "127.0.0.1:5055:5055"
+      ];
+      environment = {
+        SURREAL_URL = "ws://open-notebook-surrealdb:8000/rpc";
+        SURREAL_NAMESPACE = "open_notebook";
+        SURREAL_DATABASE = "open_notebook";
+        # Sequential worker prevents concurrent LLM/embedding calls from thrashing the iGPU.
+        OPEN_NOTEBOOK_WORKER_MAX_TASKS = "1";
+        OPEN_NOTEBOOK_MAX_UPLOAD_SIZE_MB = "500";
+        TZ = config.time.timeZone;
+      };
+      environmentFiles = [ openNotebookEnvFile ];
+      volumes = [ "/var/lib/open-notebook/data:/app/data" ];
+      extraOptions = [ "--add-host=host.docker.internal:host-gateway" ];
+    };
+  };
+
+  systemd.services.podman-open-notebook = {
+    after = [ "ollama.service" ];
+    wants = [ "ollama.service" ];
   };
 
   # CPU build from nixpkgs (VLLM_TARGET_DEVICE=cpu); ROCm on Strix Point is
