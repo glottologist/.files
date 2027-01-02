@@ -100,6 +100,7 @@ in {
     systemdgenie
     systemctl-tui
     t3code
+    trading-desktop
     wisecrow-desktop
   ];
   services = {

@@ -94,6 +94,10 @@
       url = "github:glottologist/wisecrow";
       flake = false;
     };
+    trading = {
+      url = "github:glottologist/trading";
+      flake = false;
+    };
     pdf-downloader = {
       url = "github:glottologist/pdf-dowloader";
       flake = false;
@@ -195,6 +199,9 @@
             folio = inputs.folio.packages.${system}.default;
             wisecrow-desktop = pkgs-unstable.callPackage ./shared/productivity/wisecrow-desktop.nix {
               src = inputs.wisecrow;
+            };
+            trading-desktop = pkgs-unstable.callPackage ./shared/productivity/trading-desktop.nix {
+              src = inputs.trading;
             };
             rex = inputs.rex.packages.${system}.rex;
             codexbar = final.callPackage ./shared/wm/waybar/codexbar-cli.nix { };
